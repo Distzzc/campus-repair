@@ -1,0 +1,13 @@
+{
+  "version": "student-advice-v1",
+  "thresholds": {"advice": 7},
+  "cases": [
+    {"id": "ac", "description": "空调开了十几分钟还是吹热风，遥控器调到18度。", "topic": "ac_not_cooling"},
+    {"id": "bed", "description": "宿舍床板太短，想咨询能否请后勤把床铺加长。", "topic": "bed_extension"},
+    {"id": "tile", "description": "今天发现宿舍走廊的地砖碎了几块，边缘还翘起来了。", "topic": "floor_tile_damage"},
+    {"id": "urgent", "description": "插座今天下午打火，有焦味，我已经停止使用。", "topic": "smoke_electrical"},
+    {"id": "bed_safety", "description": "宿舍床板和床腿连接处松动，想先检查后再考虑把床板加长。", "topic": "unstable_bed"},
+    {"id": "outside_scope", "description": "电脑能连接校园网，但是网页从今天上午开始打不开。", "topic": null},
+    {"id": "multiple", "description": "宿舍空调不制冷，床板也太短。不过这次主要想了解床板加长的办法。", "topic": "bed_extension"}
+  ]
+}

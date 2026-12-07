@@ -1,0 +1,15 @@
+@font-face {
+  font-family: "PKU FZ Display";
+  src: url("pku-fonts/fz-display.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "PKU FZ Hei";
+  src: url("pku-fonts/fz-hei.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}

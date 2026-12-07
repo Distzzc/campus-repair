@@ -1,4 +1,6 @@
 """Application factory. Importing this module does not read configuration."""
+from pathlib import Path
+
 from flask import Flask
 from campus_repair.config import ConfigurationError, load_config
 from campus_repair.db import DatabaseStartupError, close_db, verify_database
@@ -23,6 +25,10 @@ def create_app(config=None):
         emit("startup_failed", "ERROR", error_code="DATABASE_INIT_FAILED")
         raise SystemExit(1) from None
     app = Flask(__name__)
+    font_dir = Path(app.static_folder) / 'pku-fonts'
+    app.jinja_env.globals['pku_fonts_available'] = all(
+        (font_dir / filename).is_file() for filename in ('fz-display.woff2', 'fz-hei.woff2')
+    )
     app.config.update(settings)
     app.config.update(DEBUG=False, TESTING=False)
     configure_requests(app)

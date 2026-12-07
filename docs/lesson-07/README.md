@@ -32,3 +32,11 @@
 ## 维修端处理时间线摘要
 
 第三期 `worker-ai-timeline-summary` 的课程网关评测、维修浏览器验收与 Docker 部署见[维修端处理时间线摘要验证](../verification/worker-ai-timeline-summary.md)。
+
+## 学生报修科普
+
+学生端增强 `student-repair-advice` 的两套课程网关评测、科普卡浏览器操作及 Docker 部署见[学生报修科普验证](../verification/student-repair-advice.md)。
+
+## 北京大学校园报修界面
+
+`pku-campus-interface-redesign` 的官方视觉资源、桌面与移动端浏览器、三角色闭环及部署记录见[北京大学校园报修界面验证](../verification/pku-campus-interface-redesign.md)。

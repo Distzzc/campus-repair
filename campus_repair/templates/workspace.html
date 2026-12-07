@@ -1,5 +1,81 @@
-{% extends 'base.html' %}{% block body %}
+{% extends 'base.html' %}
+{% block body %}
+{% set role_label = {'student':'学生', 'admin':'后勤管理员', 'worker':'维修人员'}[user.role] %}
+{% set list_active = page.startswith('/tickets') and page != '/tickets/new' %}
 <div id="workspace" data-view="workspace" data-page="{{ page }}" data-ticket="{{ ticket_id or '' }}" data-user='{{ user|tojson }}'>
-<aside class="sidebar" id="sidebar"><button id="close-menu" class="icon-button sidebar-close" aria-label="关闭菜单">×</button><a class="brand" href="/"><span class="brand-mark">＋</span><span>校园报修<small>CAMPUS CARE</small></span></a><div class="workspace-label">{{ {'student':'学生服务空间','admin':'后勤管理空间','worker':'维修服务空间'}[user.role] }}<span class="live-dot"></span></div><span class="nav-caption">工作空间</span><nav><a href="/" class="{{ 'active' if page == '/' }}"><svg class="icon"><use href="#i-grid"/></svg>工作台</a><a href="/tickets" class="{{ 'active' if page.startswith('/tickets') and page != '/tickets/new' }}"><svg class="icon"><use href="#i-ticket"/></svg>{{ '全部工单' if user.role == 'admin' else '维修任务' if user.role == 'worker' else '我的报修' }}<span class="nav-count" id="nav-count">—</span></a>{% if user.role == 'student' %}<a href="/tickets/new" class="{{ 'active' if page == '/tickets/new' }}"><svg class="icon"><use href="#i-plus"/></svg>发起报修</a>{% endif %}<a href="/statistics" class="{{ 'active' if page == '/statistics' }}"><svg class="icon"><use href="#i-chart"/></svg>数据概览</a></nav><span class="nav-caption bottom-caption">账户与支持</span><nav><a href="/profile" class="{{ 'active' if page == '/profile' }}"><svg class="icon"><use href="#i-user"/></svg>个人信息</a><a href="/help" class="{{ 'active' if page == '/help' }}"><svg class="icon"><use href="#i-help"/></svg>使用帮助</a></nav><div class="sidebar-note"><span class="live-dot"></span> 校园服务，始终在线<p>每一件小事，都值得被认真对待。</p></div><div class="sidebar-user"><span class="avatar">{{ user.name[0] }}</span><span><strong>{{ user.name }}</strong><small>{{ {'student':'学生账户','admin':'后勤管理员','worker':'维修人员'}[user.role] }}</small></span><button id="logout" class="icon-button" title="退出登录" aria-label="退出登录"><svg class="icon"><use href="#i-exit"/></svg></button></div></aside><button id="nav-backdrop" class="nav-backdrop" aria-label="关闭导航" hidden></button>
-<div class="main-shell"><header class="topbar"><button id="menu-button" class="icon-button menu-button" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false"><svg class="icon"><use href="#i-menu"/></svg></button><div class="breadcrumbs">校园服务 <span>/</span> <strong id="breadcrumb">工作台</strong></div><div class="topbar-right"><span id="today"></span><span class="topbar-divider"></span><a href="/help" class="icon-button" aria-label="帮助"><svg class="icon"><use href="#i-help"/></svg></a><a href="/profile" class="avatar small-avatar">{{ user.name[0] }}</a></div></header><main class="content" id="main-content"><div class="page-title"><div><span class="eyebrow" id="page-eyebrow">CAMPUS SERVICE CENTER</span><h1 id="page-heading">工作台</h1><p class="muted" id="page-subtitle">正在加载你的校园服务…</p></div>{% if user.role == 'student' %}<a class="button" href="/tickets/new"><svg class="icon"><use href="#i-plus"/></svg>发起报修</a>{% endif %}</div><div id="page-content" aria-live="polite"><div class="loading-state"><span class="spinner"></span>正在准备你的工作空间…</div></div></main><footer class="main-footer"><span>校园报修 · 让每一份反馈都有回应</span><span>Campus Care / 后勤服务中心</span></footer></div></div>
+  <aside class="sidebar" id="sidebar" aria-label="工作台导航">
+    <div class="sidebar-brand">
+      <a class="brand" href="/" aria-label="北京大学校园报修工作台">
+        <img class="pku-wordmark" src="{{ url_for('static', filename='pku-wordmark.png') }}" alt="北京大学" width="460" height="132">
+        <span>校园报修</span>
+      </a>
+      <button id="close-menu" class="icon-button sidebar-close" type="button" aria-label="关闭菜单">×</button>
+    </div>
+
+    <nav aria-label="报修与工单">
+      <a href="/" class="{{ 'active' if page == '/' }}" {% if page == '/' %}aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg>工作台
+      </a>
+      <a href="/tickets" class="{{ 'active' if list_active }}" {% if list_active %}aria-current="{{ 'page' if page == '/tickets' else 'location' }}"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-ticket"/></svg>{{ '全部工单' if user.role == 'admin' else '维修任务' if user.role == 'worker' else '我的报修' }}
+        <span class="nav-count" id="nav-count">—</span>
+      </a>
+      {% if user.role == 'student' %}
+      <a href="/tickets/new" class="{{ 'active' if page == '/tickets/new' }}" {% if page == '/tickets/new' %}aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>发起报修
+      </a>
+      {% endif %}
+      <a href="/statistics" class="{{ 'active' if page == '/statistics' }}" {% if page == '/statistics' %}aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"/></svg>数据概览
+      </a>
+    </nav>
+    <nav class="secondary-nav" aria-label="账号与帮助">
+      <a href="/profile" class="{{ 'active' if page == '/profile' }}" {% if page == '/profile' %}aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>个人信息
+      </a>
+      <a href="/help" class="{{ 'active' if page == '/help' }}" {% if page == '/help' %}aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>使用帮助
+      </a>
+    </nav>
+
+    <div class="sidebar-user">
+      <span class="avatar" aria-hidden="true">{{ user.name[0] }}</span>
+      <span class="account-label"><strong>{{ user.name }}</strong><small>{{ role_label }}</small></span>
+      <button id="logout" class="icon-button" type="button" title="退出登录" aria-label="退出登录">
+        <svg class="icon" aria-hidden="true"><use href="#i-exit"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <button id="nav-backdrop" class="nav-backdrop" type="button" aria-label="关闭导航" hidden></button>
+
+  <div class="main-shell">
+    <header class="topbar">
+      <button id="menu-button" class="icon-button menu-button" type="button" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+      </button>
+      <div class="breadcrumbs"><a href="/">校园报修</a><span aria-hidden="true">/</span><strong id="breadcrumb">工作台</strong></div>
+      <div class="topbar-right">
+        <span id="today"></span>
+        <a href="/profile" class="avatar small-avatar" aria-label="查看个人信息">{{ user.name[0] }}</a>
+      </div>
+    </header>
+
+    <main class="content" id="main-content">
+      <header class="page-title">
+        <div>
+          <h1 id="page-heading">工作台</h1>
+          <p class="muted" id="page-subtitle" hidden></p>
+        </div>
+        {% if user.role == 'student' and page == '/tickets' %}
+        <a class="button" href="/tickets/new"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>发起报修</a>
+        {% endif %}
+      </header>
+      <div id="page-content" aria-live="polite">
+        <div class="loading-state"><span class="spinner" aria-hidden="true"></span>正在加载工作台…</div>
+      </div>
+    </main>
+    <footer class="main-footer">北京大学 · 校园报修</footer>
+  </div>
+</div>
 {% endblock %}

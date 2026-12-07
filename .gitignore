@@ -36,3 +36,6 @@ dist/
 
 # macOS metadata.
 .DS_Store
+
+# Locally installed university font files for internal deployments.
+campus_repair/static/pku-fonts/

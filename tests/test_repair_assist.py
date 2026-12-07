@@ -42,7 +42,8 @@ def test_AI01_suggestion_is_read_only_and_original_is_saved(portal, monkeypatch)
     assert response.status_code == 200
     assert response.headers['Cache-Control'] == 'no-store'
     assert response.json['data'] == {'draft': DRAFT, 'category': '空调',
-                                     'hints': [repair_assist.FOLLOW_UPS['frequency']]}
+                                     'hints': [repair_assist.FOLLOW_UPS['frequency']],
+                                     'advice_topic': 'ac_not_cooling'}
     assert student.get('/api/v1/tickets').json['data']['total'] == before
     edited = DRAFT + '目前无法正常使用。'
     created = post(student, '/tickets', {
@@ -106,7 +107,9 @@ def test_AI03_outbound_payload_is_minimized_and_outside_transaction(portal, monk
         assert key == 'isolated-model-test-key'
         assert timeout == 8 and payload['model'] == 'course-chat'
         content = payload['messages'][1]['content']
-        assert set(json.loads(content)) == {'description'}
+        context = json.loads(content)
+        assert set(context) == {'description', 'advice_topics'}
+        assert context['advice_topics'] == []
         assert '402' not in content
         assert all(secret not in content for secret in sensitive)
         assert '插座从今早开始没电' in content
@@ -290,5 +293,5 @@ def test_AI03_transport_accepts_body_when_response_closes_connection(monkeypatch
 def test_AI01_filters_duplicate_hints_and_suggests_missing_impact():
     source = '今天上午看到水龙头关闭后一直滴水。'
     result = repair_assist.validate_suggestion(
-        gateway_envelope(draft=source, category='水电', missing=['discovery_time', 'frequency']), source)
+        gateway_envelope(draft=source, category='水电', missing=['discovery_time', 'frequency']), source, [])
     assert result['hints'] == [repair_assist.FOLLOW_UPS['impact']]

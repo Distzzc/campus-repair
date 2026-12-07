@@ -29,45 +29,165 @@ async function api(path, options = {}) {
 function options(values, selected='') { return Object.entries(Array.isArray(values)?Object.fromEntries(values.map(x=>[x,x])):values).map(([key,label])=>`<option value="${esc(key)}" ${key===selected?'selected':''}>${esc(label)}</option>`).join(''); }
 function badge(status) { return `<span class="badge ${esc(status)}">${esc(states[status])}</span>`; }
 function errorPanel(error) { return `<section class="panel empty-state">${icon('help')}<strong>暂时无法加载</strong><p>${esc(error.message)}</p><button class="button secondary" data-action="retry">重新加载</button></section>`; }
-function heading(title, subtitle, eyebrow='CAMPUS SERVICE CENTER') { $('#page-heading').textContent=title; $('#breadcrumb').textContent=title; $('#page-subtitle').textContent=subtitle; $('#page-eyebrow').textContent=eyebrow; }
+function heading(title, subtitle = '') {
+ $('#page-heading').textContent = title;
+ $('#breadcrumb').textContent = title;
+ const subtitleElement = $('#page-subtitle');
+ subtitleElement.textContent = subtitle;
+ subtitleElement.hidden = !subtitle;
+}
+
+const roleWorkspaces = {
+ student: {
+  heading: '我的工作台', headline: '报修与进度查询',
+  description: '宿舍、教学楼或公共区域的设施出了问题？在这里提交报修并查看处理进度。',
+  action: ['发起报修', '/tickets/new'],
+  stats: [['我的报修', '', 'ticket'], ['处理中', 'working', 'tool'], ['待我确认', 'confirm', 'clock'], ['已完成', 'completed', 'check']],
+ },
+ admin: {
+  heading: '后勤工作台', headline: '工单调度与跟进',
+  description: '查看待分配工单、安排维修人员，并跟进处理结果。',
+  action: ['查看待分配工单', '/tickets?status=waiting'],
+  stats: [['全部工单', '', 'ticket'], ['待分配', 'waiting', 'clock'], ['处理中', 'working', 'tool'], ['已完成', 'completed', 'check']],
+ },
+ worker: {
+  heading: '维修工作台', headline: '接单与维修记录',
+  description: '查看获派的任务，记录现场检查和处理结果。',
+  action: ['查看待接单任务', '/tickets?status=assigned'],
+  stats: [['获派任务', '', 'ticket'], ['待接单', 'assigned', 'clock'], ['处理中', 'working', 'tool'], ['待学生确认', 'confirm', 'check']],
+ },
+};
+
 function statsCards(stats) {
- const items = user.role==='worker' ? [['获派任务',stats.total,'ticket','violet','你的全部维修任务'],['待接单',stats.by_status.assigned,'clock','amber','等待你确认接单'],['处理中',stats.by_status.working,'tool','teal','正在推进的维修'],['已提交结果',stats.by_status.confirm+stats.by_status.completed,'check','teal','等待确认或已完成']]
- : [['报修总数',stats.total,'ticket','violet',user.role==='admin'?'全校工单，统一管理':'每一次反馈都有记录'],[user.role==='admin'?'待分配':'待处理',stats.by_status.waiting+(user.role==='admin'?0:stats.by_status.assigned),'clock','amber',user.role==='admin'?'等待管理员分配':'等待分配或维修接单'],['处理中',stats.by_status.working,'tool','','维修人员正在跟进'],['已完成',stats.by_status.completed,'check','teal','问题解决，安心使用']];
- return `<div class="stats-grid">${items.map(([label,n,ico,color,note])=>`<div class="stat-card"><div><span>${label}</span><span class="stat-icon ${color}">${icon(ico)}</span></div><div class="stat-number">${n}</div><span class="stat-note">${note}</span></div>`).join('')}</div>`;
+ return `<div class="stats-grid">${roleWorkspaces[user.role].stats.map(([label, state, symbol]) => {
+  const path = state ? `/tickets?status=${state}` : '/tickets';
+  const count = state ? stats.by_status[state] : stats.total;
+  return `<a class="stat-card" href="${path}">
+   <span class="stat-label">${label}</span><span class="stat-icon">${icon(symbol)}</span>
+   <span class="stat-number">${count}</span>
+  </a>`;
+ }).join('')}</div>`;
 }
+
+function ticketNumber(id) {
+ return `#BX${String(id).padStart(5, '0')}`;
+}
+
 function table(items) {
- if (!items.length) return `<div class="empty-state">${icon('ticket')}<strong>这里还没有工单</strong><p>试试调整筛选条件${user.role==='student'?'，或提交你的第一份报修':'，新的任务会显示在这里'}。</p>${user.role==='student'?'<a class="button small" href="/tickets/new">发起报修</a>':''}</div>`;
- return `<div class="table-wrap"><table><thead><tr><th>工单编号</th><th>报修事项 / 地点</th><th>故障分类</th><th>优先级</th><th>当前状态</th><th>提交时间</th><th></th></tr></thead><tbody>${items.map(ticket=>`<tr><td class="ticket-number">#BX${String(ticket.id).padStart(5,'0')}</td><td><a class="ticket-title" href="/tickets/${ticket.id}">${esc(ticket.title)}</a><span class="ticket-subtitle">${icon('pin')}${esc(ticket.location)}</span></td><td>${esc(ticket.category)}</td><td><span class="priority ${esc(ticket.priority)}">${esc(priorities[ticket.priority])}</span></td><td>${badge(ticket.status)}</td><td class="ticket-number">${date(ticket.created_at)}</td><td><a class="text-link" href="/tickets/${ticket.id}">详情 ${icon('arrow')}</a></td></tr>`).join('')}</tbody></table></div>`;
+ if (!items.length) return `<div class="empty-state">${icon('ticket')}<strong>暂无工单</strong><p>${user.role === 'student' ? '可以调整筛选，或发起新的报修。' : '可以调整筛选条件后再查看。'}</p></div>`;
+ return `<div class="table-wrap"><table class="ticket-table" aria-label="工单列表">
+  <thead><tr><th scope="col">报修事项</th><th scope="col">状态</th><th scope="col">分类</th><th scope="col">优先级</th><th scope="col">提交时间</th><th scope="col"><span class="sr-only">详情</span></th></tr></thead>
+  <tbody>${items.map(ticket => `<tr>
+   <td class="ticket-main">
+    <span class="ticket-number">${ticketNumber(ticket.id)}</span>
+    <a class="ticket-title" href="/tickets/${ticket.id}">${esc(ticket.title)}</a>
+    <span class="ticket-subtitle">${icon('pin')}${esc(ticket.location)}</span>
+   </td>
+   <td class="ticket-state">${badge(ticket.status)}</td>
+   <td class="ticket-category" data-label="分类">${esc(ticket.category)}</td>
+   <td class="ticket-priority" data-label="优先级"><span class="priority ${esc(ticket.priority)}">${esc(priorities[ticket.priority])}</span></td>
+   <td class="ticket-time" data-label="提交">${date(ticket.created_at)}</td>
+   <td class="ticket-link"><a class="icon-button" href="/tickets/${ticket.id}" aria-label="查看工单 ${ticketNumber(ticket.id)}">${icon('arrow')}</a></td>
+  </tr>`).join('')}</tbody>
+ </table></div>`;
 }
+
 function toolbar() { return `<form id="filter-form" class="toolbar"><div class="search-field">${icon('search')}<input name="q" placeholder="搜索工单标题、地点或编号" maxlength="100" value="${esc(listFilter.q || '')}" aria-label="搜索工单"></div><select name="status" aria-label="工单状态"><option value="">全部状态</option>${options(states,listFilter.status)}</select><select name="category" aria-label="故障分类"><option value="">全部分类</option>${options(categories,listFilter.category)}</select><button class="button small secondary" type="submit">筛选</button><button class="link-button" type="button" data-action="clear-filter">重置</button></form>`; }
 function pagination(result) { const pages=Math.max(1,Math.ceil(result.total/result.page_size)); return `<div class="table-footer"><span>共 ${result.total} 条记录 · 每页 ${result.page_size} 条</span><div class="pagination"><button data-action="previous" ${listPage<=1?'disabled':''} aria-label="上一页">‹</button><button class="current">${listPage} / ${pages}</button><button data-action="next" ${listPage>=pages?'disabled':''} aria-label="下一页">›</button></div></div>`; }
 async function dashboard() {
- heading(user.role==='admin'?'服务工作台':user.role==='worker'?'维修工作台':'我的工作台','一站式校园报修，让校园生活更安心。');
- const [stats,result] = await Promise.all([api('/stats'),api('/tickets?page_size=5')]);
- $('#nav-count').textContent=stats.total;
- const description = user.role==='admin'?'集中查看校园服务需求，及时分配任务，让每一份报修都能得到妥善处理。':user.role==='worker'?'这里是你的维修任务清单。及时接单、记录进展，让同学们少一份等待。':'宿舍、教室或公共区域遇到问题？提交报修，我们会认真跟进每一份反馈。';
- $('#page-content').innerHTML=`<section class="welcome-banner"><div><h2>${esc(user.name)}，${new Date().getHours()<12?'上午好':'你好'} 👋</h2><p>${description}</p><div class="banner-label"><span class="live-dot"></span> 你的校园生活，我们一起守护 <span>↗</span></div></div><div class="banner-art" aria-hidden="true"><div class="art-disc"></div><div class="art-ticket"><i></i><i></i><i></i><i></i></div><span class="art-tick">${icon('check')}</span></div></section>${statsCards(stats)}<section class="panel"><div class="panel-heading"><div><h2>${user.role==='worker'?'最近维修任务':'最近报修工单'}</h2><p>跟进每一份报修，掌握最新进展</p></div><a class="text-link" href="/tickets">查看全部 ${icon('arrow')}</a></div>${table(result.items)}</section><div class="bottom-grid"><section class="panel"><div class="panel-heading"><h2>从报修到解决，进展看得见</h2></div><div class="steps">${[['ticket','提交报修','描述问题'],['user','分配人员','专人跟进'],['tool','维修处理','记录进度'],['check','确认完成','评价反馈']].map(([ico,title,note])=>`<div class="step"><div class="step-icon">${icon(ico)}</div><strong>${title}</strong><small>${note}</small></div>`).join('')}</div></section><section class="panel"><div class="panel-heading"><h2>报修小贴士</h2><a class="text-link" href="/help">使用指南 ${icon('arrow')}</a></div><div class="service-tip"><div class="tip-icon">${icon('help')}</div><div><h3>信息越完整，处理越高效</h3><p>请写明楼栋与房间、故障现象及发现时间，并上传清晰的现场照片。涉及人身安全时，请先远离现场。</p></div></div></section></div>`;
+ const config = roleWorkspaces[user.role];
+ heading(config.heading);
+ const [stats, result] = await Promise.all([api('/stats'), api('/tickets?page_size=5')]);
+ $('#nav-count').textContent = stats.total;
+ $('#page-content').innerHTML = `
+  <section class="welcome-banner" aria-labelledby="welcome-heading">
+   <div class="welcome-copy">
+    <h2 id="welcome-heading">${config.headline}</h2><p>${config.description}</p>
+    <a class="button" href="${config.action[1]}">${config.action[0]} ${icon('arrow')}</a>
+   </div>
+   <figure class="welcome-photo">
+    <img src="/static/pku-weiming-autumn.webp" alt="未名湖湖心岛秋景与湖面倒影" width="1560" height="1170" fetchpriority="high">
+    <figcaption>燕园 · 未名湖秋景</figcaption>
+   </figure>
+  </section>
+  ${statsCards(stats)}
+  <section class="panel">
+   <div class="panel-heading">
+    <h2>${user.role === 'worker' ? '最近维修任务' : '最近报修'}</h2>
+    <a class="text-link" href="/tickets">查看全部 ${icon('arrow')}</a>
+   </div>
+   ${table(result.items)}
+  </section>`;
 }
+
+function updateTicketFilters(filters) {
+ listFilter = filters;
+ listPage = 1;
+ const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value));
+ const search = query.toString();
+ history.replaceState(null, '', '/tickets' + (search ? '?' + search : ''));
+ void loadPage();
+}
+
 async function tickets() {
- heading(user.role==='admin'?'全部工单':user.role==='worker'?'维修任务':'我的报修','查看工单详情，跟进处理过程与最新动态。','WORK ORDERS');
- const params=new URLSearchParams({...listFilter,page:listPage,page_size:10});
- const result=await api('/tickets?'+params);
- $('#page-content').innerHTML=`<section class="panel"><div class="panel-heading"><div><h2>工单列表</h2><p>按状态、分类快速找到需要的记录</p></div><span class="muted">${result.total} 份工单</span></div>${toolbar()}${table(result.items)}${pagination(result)}</section>`;
- $('#filter-form').addEventListener('submit',event=>{event.preventDefault(); listFilter=Object.fromEntries(new FormData(event.target));listPage=1;loadPage();});
+ heading(user.role === 'admin' ? '全部工单' : user.role === 'worker' ? '维修任务' : '我的报修');
+ const params = new URLSearchParams({...listFilter, page:listPage, page_size:10});
+ const result = await api('/tickets?' + params);
+ $('#page-content').innerHTML = `<section class="panel">
+  <div class="panel-heading"><h2>工单列表</h2><span class="muted">${result.total} 条工单</span></div>
+  ${toolbar()}${table(result.items)}${pagination(result)}
+ </section>`;
+ $('#filter-form').addEventListener('submit', event => {
+  event.preventDefault();
+  updateTicketFilters(Object.fromEntries(new FormData(event.target)));
+ });
 }
+
 function createPage() {
- heading('发起报修','说清楚你遇到的问题，接下来的事交给我们。','NEW REPAIR REQUEST');
- if (user.role!=='student') { $('#page-content').innerHTML='<div class="panel empty-state">仅学生账户可发起报修，请切换至学生账户。</div>';return; }
- $('#page-content').innerHTML=`<div class="create-layout"><section class="panel"><form id="ticket-form"><div class="form-section"><h3>01 / 基本信息</h3><div class="form-grid"><label class="span-two">报修标题<input name="title" minlength="3" maxlength="100" placeholder="例如：宿舍洗手池水龙头持续漏水" required></label><label class="span-two">具体地点<input name="location" minlength="3" maxlength="160" placeholder="楼栋 + 楼层 + 房间号，例如：紫荆公寓3栋402室" required></label><label>故障分类<select name="category">${options(categories)}</select></label><label>优先级<select name="priority">${options(priorities)}</select></label></div></div><div class="form-section"><h3>02 / 描述问题</h3><label>故障描述<textarea name="description" minlength="10" maxlength="3000" rows="6" placeholder="请描述故障现象、发现时间，以及是否影响正常使用。无需推测故障原因。" required></textarea><small>10–3000字 · 你的原始描述会完整保留</small></label></div><div class="form-section"><h3>03 / 现场图片（选填）</h3><label class="upload-area">${icon('upload')}选择图片，帮助维修人员更快了解现场<input name="file" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG、JPEG、WebP · 每张不超过5MB；后续可在详情中补充</small></label><p id="create-error" class="error-text" role="alert"></p></div><div class="form-actions"><a href="/tickets" class="button secondary">暂不提交</a><button class="button" type="submit">提交报修 ${icon('arrow')}</button></div></form></section><aside class="assist-panel" aria-labelledby="assist-heading">
-  ${icon('spark')}
-  <h3 id="assist-heading">AI 报修助手</h3>
-  <p>整理描述、建议分类，并提示可以补充的信息。</p>
-  <button type="button" class="button small" id="ai-suggest">AI 整理</button>
-  <button type="button" class="button small secondary" id="rule-suggest">基础提示</button>
-  <span class="assist-label">点击 AI 整理会将故障描述发给课程网关。请把具体地址填在地点栏，描述中请勿填写姓名、学号或联系方式。</span>
-  <p id="assist-status" role="status" hidden></p>
-  <div id="assist-result" class="assist-result" hidden></div>
- </aside></div>`;
+ heading('发起报修', '写明具体地点和发生的情况，便于维修人员到场处理。');
+ if (user.role !== 'student') {
+  $('#page-content').innerHTML = '<div class="panel empty-state">仅学生账户可发起报修，请切换至学生账户。</div>';
+  return;
+ }
+ $('#page-content').innerHTML = `<form id="ticket-form" class="create-layout">
+  <section class="form-section form-basics" aria-labelledby="report-basics">
+   <h2 id="report-basics">基本信息</h2>
+   <div class="form-grid">
+    <label class="span-two">报修标题<input name="title" minlength="3" maxlength="100" placeholder="例如：宿舍洗手池漏水" required></label>
+    <label class="span-two">具体地点<input name="location" minlength="3" maxlength="160" placeholder="楼栋、楼层和房间号" required></label>
+    <label>故障分类<select name="category">${options(categories)}</select></label>
+    <label>优先级<select name="priority">${options(priorities)}</select></label>
+   </div>
+  </section>
+  <section class="form-section form-description">
+   <h2>故障描述</h2>
+   <label><span class="sr-only">故障描述</span>
+    <textarea name="description" minlength="10" maxlength="3000" rows="6" placeholder="请描述故障现象、发现时间及影响范围。" required></textarea>
+   </label>
+   <p class="field-hint">10–3000 字。采用整理建议后，工单仍保留原始描述。</p>
+  </section>
+  <aside class="assist-panel create-assist" aria-labelledby="assist-heading">
+   <div class="assist-heading">${icon('spark')}<h2 id="assist-heading">AI 报修助手</h2></div>
+   <p>整理描述、建议分类，并提供补充线索和适用的报修科普。</p>
+   <div class="assist-actions">
+    <button type="button" class="button small" id="ai-suggest">AI 整理</button>
+    <button type="button" class="button small secondary" id="rule-suggest">基础提示</button>
+   </div>
+   <p class="assist-label">AI 整理会将故障描述发给课程网关。具体地址请填在地点栏，描述中请勿填写姓名、学号或联系方式。</p>
+   <p id="assist-status" role="status" hidden></p>
+   <div id="assist-result" class="assist-result" hidden></div>
+   <section id="repair-advice" class="repair-advice" aria-live="polite" hidden></section>
+  </aside>
+  <section class="form-section form-attachments">
+   <h2>现场图片 <small>选填</small></h2>
+   <label class="upload-area">${icon('upload')}选择现场图片
+    <input name="file" type="file" accept="image/png,image/jpeg,image/webp">
+    <small>PNG、JPEG、WebP，每张不超过 5 MB</small>
+   </label>
+   <p id="create-error" class="error-text" role="alert"></p>
+  </section>
+  <div class="form-actions"><a href="/tickets" class="button secondary">暂不提交</a><button class="button" type="submit">提交报修 ${icon('arrow')}</button></div>
+ </form>`;
  const form = $('#ticket-form');
  let originalDescription;
  bindRepairAssist(form, source => { originalDescription ??= source; });
@@ -93,12 +213,54 @@ function ruleSuggestion(description) {
  return {category, hints};
 }
 
+function matchingRepairAdvice(catalog, description) {
+ const alternatives = terms => '(?:' + [...new Set(terms)]
+  .sort((left, right) => right.length - left.length)
+  .map(term => term.replace(/[.*+?^\u0024{}()|[\]\\]/g, '\\$&')).join('|') + ')';
+ const terms = alternatives(catalog.cards.flatMap(card => card.groups.flat()));
+ const negatives = new RegExp(alternatives(catalog.negative_prefixes) + terms
+  + '(?:' + alternatives(catalog.negative_joiners) + terms + ')*', 'g');
+ const source = description.normalize('NFKC').replace(/\s+/g, '').toLowerCase().replace(negatives, '。');
+ return catalog.cards.filter(card => !card.exclude.some(term => source.includes(term))
+  && card.groups.every(group => group.some(term => source.includes(term))));
+}
+
 function bindRepairAssist(form, preserveOriginal) {
  const aiButton = $('#ai-suggest');
  const ruleButton = $('#rule-suggest');
  const status = $('#assist-status');
  const result = $('#assist-result');
+ const advice = $('#repair-advice');
  const description = form.elements.description;
+ const adviceCatalog = fetch('/static/repair-advice.json', {cache:'no-cache'})
+  .then(response => response.ok ? response.json() : null)
+  .catch(() => null);
+ let adviceRequest = 0;
+
+ async function showAdvice(source, suggested, urgentOnly = false) {
+  const request = ++adviceRequest;
+  const catalog = await adviceCatalog;
+  if (!catalog || request !== adviceRequest || description.value !== source) return;
+  const matches = matchingRepairAdvice(catalog, source);
+  const urgent = matches.find(card => card.urgent);
+  const card = urgent || (!urgentOnly && (matches.find(card => card.id === suggested) || matches[0]));
+  advice.hidden = !card;
+  if (!card) return;
+  advice.dataset.urgent = String(card.urgent);
+  if (card.urgent) status.before(advice);
+  else result.after(advice);
+  advice.innerHTML = `<h4>${card.urgent ? '优先安全提示' : '报修科普与注意事项'}</h4>
+   <h5>${esc(card.title)}</h5>
+   <p>${esc(card.explanation)}</p>
+   <ul>${card.precautions.map(item => `<li>${esc(item)}</li>`).join('')}</ul>
+   <p><strong>报修时可补充</strong> ${esc(card.report_tip)}</p>
+   ${card.source?.url.startsWith('https://') ? `<a class="text-link" href="${esc(card.source.url)}" target="_blank" rel="noopener noreferrer">${esc(card.source.label)}</a>` : ''}`;
+ }
+
+ description.addEventListener('input', () => {
+  adviceRequest++;
+  advice.hidden = true;
+ });
 
  function showStatus(message) {
   status.textContent = message;
@@ -148,7 +310,9 @@ function bindRepairAssist(form, preserveOriginal) {
 
  ruleButton.addEventListener('click', () => {
   showStatus('');
-  render(ruleSuggestion(description.value), description.value, false);
+  const source = description.value;
+  render(ruleSuggestion(source), source, false);
+  void showAdvice(source);
  });
 
  aiButton.addEventListener('click', async () => {
@@ -156,6 +320,7 @@ function bindRepairAssist(form, preserveOriginal) {
   if (source.trim().length < 10) {
    showStatus('请先填写至少 10 字的故障描述。');
    render(ruleSuggestion(source), source, false);
+   void showAdvice(source);
    description.focus();
    return;
   }
@@ -165,6 +330,11 @@ function bindRepairAssist(form, preserveOriginal) {
   result.hidden = true;
   showStatus('正在生成建议，表单仍可编辑。');
   try {
+   await showAdvice(source, null, true);
+   if (description.value !== source) {
+    showStatus('描述已修改，请重新生成建议。');
+    return;
+   }
    const suggestion = await api('/tickets/assist', {method:'POST', data:{description:source}});
    if (description.value !== source) {
     showStatus('描述已修改，请重新生成建议。');
@@ -172,9 +342,11 @@ function bindRepairAssist(form, preserveOriginal) {
    }
    showStatus('建议已生成，请核对后选择采用。');
    render(suggestion, source, true);
+   void showAdvice(source, suggestion.advice_topic);
   } catch (error) {
    showStatus(error.message.replace(/。$/, '') + '。以下为本地基础提示。');
    render(ruleSuggestion(description.value), description.value, false);
+   void showAdvice(description.value);
   } finally {
    aiButton.disabled = ruleButton.disabled = false;
    aiButton.textContent = 'AI 整理';
@@ -191,9 +363,62 @@ function allowedActions(ticket) {
  buttons.push(['note',user.role==='student'?'补充报修信息':'添加处理记录']);return buttons;
 }
 async function detailPage(id) {
- const ticket=await api('/tickets/'+id);currentTicket=ticket;
- heading('工单详情','记录每一步进展，让处理过程清晰可见。','REPAIR DETAILS');
- $('#page-content').innerHTML=`<div class="detail-layout"><div><section class="panel"><div class="panel-heading"><span class="ticket-number">#BX${String(id).padStart(5,'0')}</span>${badge(ticket.status)}</div><div class="panel-body"><h2>${esc(ticket.title)}</h2><p class="detail-text source-anchor" id="repair-report" tabindex="-1">${esc(ticket.description)}</p>${ticket.description!==ticket.original_description?`<details><summary>查看原始描述</summary><p class="detail-text">${esc(ticket.original_description)}</p></details>`:''}<dl class="detail-meta">${[['报修地点',ticket.location],['故障分类',ticket.category],['优先级',priorities[ticket.priority]],['报修人',ticket.owner_name],['维修人员',ticket.assignee_name||'待分配'],['提交时间',date(ticket.created_at)]].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></div></section>${user.role === 'worker' ? timelineSummaryPanel() : ''}<section class="panel"><div class="panel-heading"><h2>现场图片 <span class="muted">${ticket.attachments.length}/10</span></h2></div><div class="panel-body">${ticket.attachments.length?`<div class="attachment-grid">${ticket.attachments.map(file=>`<a href="/api/v1/attachments/${file.id}" target="_blank" rel="noopener"><img src="/api/v1/attachments/${file.id}" alt="工单现场图片" loading="lazy"></a>`).join('')}</div>`:'<p class="muted">暂未添加现场图片。</p>'}${!['completed','cancelled'].includes(ticket.status)?`<label class="upload-area">${icon('upload')}补充现场图片<input id="attachment-file" type="file" accept="image/png,image/jpeg,image/webp"><small>每张不超过5MB，仅工单授权人员可访问</small></label>`:''}<p id="upload-error" class="error-text"></p></div></section>${ticket.review?`<section class="panel"><div class="panel-heading"><h2>维修评价</h2></div><div class="panel-body"><div class="review-stars">${'★'.repeat(ticket.review.rating)}${'☆'.repeat(5-ticket.review.rating)}</div><p class="detail-text">${esc(ticket.review.comment||'已完成评价，感谢反馈。')}</p></div></section>`:''}<section class="panel"><div class="panel-heading"><h2>处理时间线</h2><span class="muted">${ticket.events.length} 条记录</span></div><div class="panel-body timeline">${[...ticket.events].reverse().map(event=>`<div class="timeline-item source-anchor" id="timeline-event-${Number(event.id)}" tabindex="-1"><h4>${esc(actionNames[event.action]||event.action)} <span class="muted">· ${esc(event.actor_name)}</span></h4><p>${esc(event.note)}</p><small>${date(event.created_at)} ${event.before_status!==event.after_status?' · '+esc(states[event.after_status]):''}</small></div>`).join('')}</div></section></div><aside class="detail-side"><section class="panel"><div class="panel-heading"><h2>下一步操作</h2></div><div class="panel-body">${allowedActions(ticket).map(([action,label])=>`<button class="button ${['cancel','reopen'].includes(action)?'secondary':''}" data-action="ticket-action" data-operation="${action}">${label}</button>`).join('')}${ticket.status==='completed'&&user.role==='student'&&!ticket.review?'<button class="button" data-action="ticket-action" data-operation="review">评价本次维修</button>':''}${['completed','cancelled'].includes(ticket.status)?'<p class="muted">工单已结束，完整处理记录将保留。</p>':''}<a class="text-link" href="/tickets">← 返回工单列表</a></div></section>${user.role === 'admin' ? duplicatePanel(ticket) : `<section class="assist-panel">${icon('help')}<h3>有新的情况？</h3><p>可在处理中补充说明或图片。收到维修结果后，请及时确认；若问题未解决，可反馈后继续处理。</p></section>`}</aside></div>`;
+ const ticket = await api('/tickets/' + id);
+ currentTicket = ticket;
+ heading('工单详情');
+ const attachmentsOpen = !['completed', 'cancelled'].includes(ticket.status);
+ const metadata = [
+  ['报修地点', ticket.location], ['故障分类', ticket.category], ['优先级', priorities[ticket.priority]],
+  ['报修人', ticket.owner_name], ['维修人员', ticket.assignee_name || '待分配'], ['提交时间', date(ticket.created_at)],
+ ];
+ $('#page-content').innerHTML = `<div class="detail-layout">
+  <div class="detail-body">
+   <section class="panel ticket-overview">
+    <div class="panel-heading"><span class="ticket-number">${ticketNumber(id)}</span>${badge(ticket.status)}</div>
+    <div class="panel-body">
+     <h2 class="ticket-heading">${esc(ticket.title)}</h2>
+     <p class="detail-text source-anchor" id="repair-report" tabindex="-1">${esc(ticket.description)}</p>
+     ${ticket.description !== ticket.original_description ? `<details class="original-report"><summary>查看原始描述</summary><p class="detail-text">${esc(ticket.original_description)}</p></details>` : ''}
+     <dl class="detail-meta">${metadata.map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+     <a class="text-link detail-jump" href="#ticket-actions">查看工单操作 ${icon('arrow')}</a>
+    </div>
+   </section>
+   ${user.role === 'worker' ? timelineSummaryPanel() : ''}
+   <section class="panel">
+    <div class="panel-heading"><h2>现场图片</h2><span class="muted">${ticket.attachments.length} / 10</span></div>
+    <div class="panel-body">
+     ${ticket.attachments.length ? `<div class="attachment-grid">${ticket.attachments.map((file, index) => `<a href="/api/v1/attachments/${file.id}" target="_blank" rel="noopener"><img src="/api/v1/attachments/${file.id}" alt="现场图片 ${index + 1}" loading="lazy"></a>`).join('')}</div>` : '<p class="muted">暂未添加现场图片。</p>'}
+     ${attachmentsOpen ? `<label class="upload-area">${icon('upload')}补充现场图片<input id="attachment-file" type="file" accept="image/png,image/jpeg,image/webp"><small>每张不超过 5 MB，仅工单授权人员可访问。</small></label>` : ''}
+     <p id="upload-error" class="error-text" role="alert"></p>
+    </div>
+   </section>
+   ${ticket.review ? `<section class="panel">
+    <div class="panel-heading"><h2>维修评价</h2></div><div class="panel-body">
+     <div class="review-stars" aria-label="评分 ${ticket.review.rating} / 5">${'★'.repeat(ticket.review.rating)}${'☆'.repeat(5 - ticket.review.rating)}</div>
+     ${ticket.review.comment ? `<p class="detail-text">${esc(ticket.review.comment)}</p>` : ''}
+    </div>
+   </section>` : ''}
+   <section class="panel">
+    <div class="panel-heading"><h2>处理时间线</h2><span class="muted">${ticket.events.length} 条记录</span></div>
+    <div class="panel-body timeline">${[...ticket.events].reverse().map(event => `<div class="timeline-item source-anchor" id="timeline-event-${Number(event.id)}" tabindex="-1">
+     <h3>${esc(actionNames[event.action] || event.action)} <span class="muted">· ${esc(event.actor_name)}</span></h3>
+     <p>${esc(event.note)}</p><small>${date(event.created_at)} ${event.before_status !== event.after_status ? ' · ' + esc(states[event.after_status]) : ''}</small>
+    </div>`).join('')}</div>
+   </section>
+  </div>
+  <aside class="detail-side">
+   <section class="panel source-anchor" id="ticket-actions" tabindex="-1">
+    <div class="panel-heading"><h2>工单操作</h2></div>
+    <div class="panel-body detail-actions">
+     ${allowedActions(ticket).map(([action, label]) => `<button type="button" class="button ${['cancel','reopen','note','classify'].includes(action) ? 'secondary' : ''}" data-action="ticket-action" data-operation="${action}">${label}</button>`).join('')}
+     ${ticket.status === 'completed' && user.role === 'student' && !ticket.review ? '<button type="button" class="button" data-action="ticket-action" data-operation="review">评价本次维修</button>' : ''}
+     ${!attachmentsOpen ? '<p class="muted">这张工单已结束，可查看完整处理记录。</p>' : ''}
+     <a class="text-link" href="/tickets">返回工单列表</a>
+    </div>
+   </section>
+   ${user.role === 'admin' ? duplicatePanel(ticket) : ''}
+  </aside>
+ </div>`;
  const timelineButton = $('#timeline-summary');
  if (timelineButton) timelineButton.addEventListener('click', () => summarizeTimeline(timelineButton, ticket));
  const duplicateButton = $('#duplicate-check');
@@ -304,12 +529,26 @@ async function openAction(name) {
  dialog.showModal();
 }
 async function statisticsPage() {
- heading('数据概览','了解报修分布与处理进展。统计仅包含当前账户有权访问的工单。','SERVICE INSIGHTS');
+ heading('数据概览', '统计范围与当前账户可见的工单一致。');
  const stats=await api('/stats');
  $('#page-content').innerHTML=`${statsCards(stats)}<div class="bottom-grid"><section class="panel"><div class="panel-heading"><h2>工单状态分布</h2><span class="muted">共 ${stats.total} 份</span></div><div class="panel-body">${Object.entries(states).map(([key,label])=>`<div class="chart-row"><span>${label}</span><meter class="chart-meter" min="0" max="${Math.max(stats.total,1)}" value="${stats.by_status[key]}">${stats.by_status[key]}</meter><strong>${stats.by_status[key]}</strong></div>`).join('')}</div></section><section class="panel"><div class="panel-heading"><h2>故障分类</h2></div><div class="panel-body">${stats.categories.length?stats.categories.map(row=>`<div class="chart-row"><span>${esc(row.category)}</span><meter class="chart-meter" min="0" max="${stats.total}" value="${row.count}">${row.count}</meter><strong>${row.count}</strong></div>`).join(''):'<p class="muted">暂无数据</p>'}<div class="chart-summary">${stats.average_rating??'—'}<small> / 5</small></div><p class="muted">已评价工单平均满意度</p></div></section></div>`;
 }
-function profilePage() { heading('个人信息','你的账户与所属服务角色。','MY ACCOUNT');$('#page-content').innerHTML=`<section class="panel profile-card"><div class="profile-header"><span class="avatar">${esc(user.name[0])}</span><div><h2>${esc(user.name)}</h2><span class="muted">${roles[user.role]} · 已登录</span></div></div><div class="panel-body"><dl class="detail-meta">${[['用户名',user.username],['账户类型',roles[user.role]],['会话有效期','登录后8小时'],['可见范围',user.role==='student'?'仅本人报修':user.role==='worker'?'仅获派维修任务':'全部工单']].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></section>`; }
-function helpPage() { heading('使用帮助','让报修更顺畅，让每一步操作更清楚。','HELP & SUPPORT');$('#page-content').innerHTML=`<section class="panel"><div class="panel-heading"><h2>校园服务指南</h2></div><div class="panel-body help-list"><h3>如何提交一份有效报修？</h3><p>学生点击“发起报修”，写明具体地点、故障现象与发现时间，选择分类和优先级，可上传现场图片。AI 报修助手可整理描述、建议分类并提示补充信息。你可以采用并编辑建议，再手动提交。基础提示可在 AI 不可用时使用。</p><h3>管理员和维修人员如何协作？</h3><p>管理员在待分配工单中选择维修人员；获派人员接单后进入处理中，添加处理记录，维修结束后填写实际结果并提交，等待学生确认。</p><h3>维修后仍有问题怎么办？</h3><p>学生可在待确认工单选择“问题未解决”并说明现象，工单回到处理中。确认解决后完成工单，可以给予1–5分评价。</p><h3>什么时候可以取消？</h3><p>本人报修在待分配、待接单阶段可以取消。维修开始后无法直接取消，可通过补充信息与工作人员沟通。</p><h3>如何注册不同账户类型？</h3><p>学生可直接注册。维修人员和后勤管理员需要向管理方获取对应角色的邀请码，填写后创建独立真实账户。演示账号仅用于本机体验，不影响真实注册账户。</p><h3>隐私与图片</h3><p>报修与附件仅对本人、获派维修人员及管理员开放。图片限PNG/JPEG/WebP，每张5MB，每单最多10张。不要上传证件、密码等无关敏感信息。</p></div></section>`; }
+function profilePage() { heading('个人信息');$('#page-content').innerHTML=`<section class="panel profile-card"><div class="profile-header"><span class="avatar">${esc(user.name[0])}</span><div><h2>${esc(user.name)}</h2><span class="muted">${roles[user.role]} · 已登录</span></div></div><div class="panel-body"><dl class="detail-meta">${[['用户名',user.username],['账户类型',roles[user.role]],['会话有效期','登录后8小时'],['可见范围',user.role==='student'?'仅本人报修':user.role==='worker'?'仅获派维修任务':'全部工单']].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></section>`; }
+function helpPage() {
+ heading('使用帮助');
+ const questions = [
+  ['怎样提交报修？', '学生可以在「发起报修」填写地点、故障现象和发现时间，并上传现场图片。AI 报修助手可以整理描述、建议分类和展示科普，建议由你确认后再提交。'],
+  ['工单提交后怎样处理？', '管理员分配维修人员，维修人员接单并记录实际处理情况。提交维修结果后，由报修学生确认。'],
+  ['维修后问题仍在怎么办？', '打开处于「待确认」的工单，选择「问题未解决」并描述现象，维修人员将继续处理。'],
+  ['报修后可以取消吗？', '本人可以取消处于「待分配」或「待接单」的工单。开始维修后，可在详情中补充情况。'],
+  ['如何注册账户？', '学生可以直接注册，维修人员和管理员需填写相应的邀请码。'],
+  ['谁能看到报修内容？', '报修与附件仅对报修人、获派维修人员和管理员开放。图片可使用 PNG、JPEG 或 WebP，每张不超过 5 MB。'],
+ ];
+ $('#page-content').innerHTML = `<section class="panel help-list" aria-label="报修常见问题">
+  ${questions.map(([question, answer], index) => `<details ${index === 0 ? 'open' : ''}><summary>${question}${icon('arrow')}</summary><p>${answer}</p></details>`).join('')}
+ </section>`;
+}
+
 async function loadPage() {
  const view=$('#workspace');if(!view)return;const page=view.dataset.page;
  $('#page-content').innerHTML='<div class="loading-state"><span class="spinner"></span>正在加载…</div>';
@@ -326,16 +565,44 @@ async function initialize() {
   $('#identity-form').addEventListener('submit',async event=>{event.preventDefault();const form=event.target,button=$('button[type=submit]',form);button.disabled=true;$('#identity-error').textContent='';try{const result=await api(registering?'/register':'/login',{method:'POST',data:Object.fromEntries(new FormData(form))});location.href=result.redirect;}catch(error){$('#identity-error').textContent=error.message;button.disabled=false;}});
  } else {
   $('#today').textContent=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(new Date());
-  const closeMenu=()=>{$('#sidebar').classList.remove('open');$('#nav-backdrop').hidden=true;$('#menu-button').setAttribute('aria-expanded','false');};
-  $('#menu-button').addEventListener('click',()=>{const open=$('#sidebar').classList.toggle('open');$('#nav-backdrop').hidden=!open;$('#menu-button').setAttribute('aria-expanded',String(open));});
-  $('#close-menu').addEventListener('click',closeMenu);$('#nav-backdrop').addEventListener('click',closeMenu);
+  const sidebar = $('#sidebar');
+  const menuButton = $('#menu-button');
+  const closeButton = $('#close-menu');
+  const backdrop = $('#nav-backdrop');
+  const narrowScreen = matchMedia('(max-width: 920px)');
+  function toggleMenu(open, returnFocus = true) {
+   const wasOpen = sidebar.classList.contains('open');
+   sidebar.classList.toggle('open', open);
+   backdrop.hidden = !open;
+   $('.main-shell').inert = open;
+   document.body.classList.toggle('menu-open', open);
+   menuButton.setAttribute('aria-expanded', String(open));
+   if (open) closeButton.focus();
+   else if (wasOpen && returnFocus) menuButton.focus();
+  }
+  menuButton.addEventListener('click', () => toggleMenu(true));
+  closeButton.addEventListener('click', () => toggleMenu(false));
+  backdrop.addEventListener('click', () => toggleMenu(false));
+  document.addEventListener('keydown', event => {
+   if (event.key === 'Escape' && sidebar.classList.contains('open')) toggleMenu(false);
+  });
+  narrowScreen.addEventListener('change', event => {
+   if (!event.matches) toggleMenu(false, false);
+  });
+  if (view.dataset.page === '/tickets') {
+   const params = new URLSearchParams(location.search);
+   const state = params.get('status');
+   const category = params.get('category');
+   const q = (params.get('q') || '').slice(0, 100);
+   listFilter = {status:Object.hasOwn(states, state) ? state : '', category:categories.includes(category) ? category : '', q};
+  }
   $('#logout').addEventListener('click',async()=>{try{await api('/logout',{method:'POST'});location.href='/login';}catch(error){toast(error.message);}});
   await loadPage();
   try {const summary=await api('/stats');$('#nav-count').textContent=summary.total;}catch(_){}
  }
 }
 document.addEventListener('click',async event=>{const button=event.target.closest('[data-action]');if(!button)return;
- try {switch(button.dataset.action){case'retry':await loadPage();break;case'previous':listPage--;await loadPage();break;case'next':listPage++;await loadPage();break;case'clear-filter':listFilter={};listPage=1;await loadPage();break;case'ticket-action':await openAction(button.dataset.operation);break;}}
+ try {switch(button.dataset.action){case'retry':await loadPage();break;case'previous':listPage--;await loadPage();break;case'next':listPage++;await loadPage();break;case'clear-filter':updateTicketFilters({});break;case'ticket-action':await openAction(button.dataset.operation);break;}}
  catch(error){toast(error.message);}
 });
 $('#close-dialog').addEventListener('click',()=>$('#action-dialog').close());$('#cancel-dialog').addEventListener('click',()=>$('#action-dialog').close());
