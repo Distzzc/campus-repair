@@ -26,7 +26,12 @@ services:
     build:
       context: .
       target: production
-    environment: *app-environment
+    environment:
+      <<: *app-environment
+      AI_BASE_URL: ${AI_BASE_URL-https://ai-gateway.devops.hello1023.com/v1}
+      AI_API_KEY: ${AI_API_KEY-}
+      AI_MODEL: ${AI_MODEL-course-chat}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS-8}
     depends_on:
       init:
         condition: service_completed_successfully

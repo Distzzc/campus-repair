@@ -58,23 +58,130 @@ async function tickets() {
 function createPage() {
  heading('发起报修','说清楚你遇到的问题，接下来的事交给我们。','NEW REPAIR REQUEST');
  if (user.role!=='student') { $('#page-content').innerHTML='<div class="panel empty-state">仅学生账户可发起报修，请切换至学生账户。</div>';return; }
- $('#page-content').innerHTML=`<div class="create-layout"><section class="panel"><form id="ticket-form"><div class="form-section"><h3>01 / 基本信息</h3><div class="form-grid"><label class="span-two">报修标题<input name="title" minlength="3" maxlength="100" placeholder="例如：宿舍洗手池水龙头持续漏水" required></label><label class="span-two">具体地点<input name="location" minlength="3" maxlength="160" placeholder="楼栋 + 楼层 + 房间号，例如：紫荆公寓3栋402室" required></label><label>故障分类<select name="category">${options(categories)}</select></label><label>优先级<select name="priority">${options(priorities)}</select></label></div></div><div class="form-section"><h3>02 / 描述问题</h3><label>故障描述<textarea name="description" minlength="10" maxlength="3000" rows="6" placeholder="请描述故障现象、发现时间，以及是否影响正常使用。无需推测故障原因。" required></textarea><small>10–3000字 · 你的原始描述会完整保留</small></label></div><div class="form-section"><h3>03 / 现场图片（选填）</h3><label class="upload-area">${icon('upload')}选择图片，帮助维修人员更快了解现场<input name="file" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG、JPEG、WebP · 每张不超过5MB；后续可在详情中补充</small></label><p id="create-error" class="error-text" role="alert"></p></div><div class="form-actions"><a href="/tickets" class="button secondary">暂不提交</a><button class="button" type="submit">提交报修 ${icon('arrow')}</button></div></form></section><aside class="assist-panel">${icon('spark')}<h3>把问题描述得更清楚</h3><p>试试基础提示，检查信息是否完整。真实 AI 服务将在后续接入。</p><ul><li>发生在哪里？</li><li>看到了什么异常？</li><li>什么时候发现的？</li></ul><button type="button" class="button small secondary" data-action="suggest">检查描述完整度</button><div id="assist-result" class="assist-result" hidden></div><span class="assist-label">基础规则提示 · 未调用 AI · 不自动提交</span></aside></div>`;
- $('#ticket-form').addEventListener('submit', async event=>{
-   event.preventDefault();const form=event.target,button=$('button[type=submit]',form),data=Object.fromEntries(new FormData(form)),file=data.file;delete data.file;
+ $('#page-content').innerHTML=`<div class="create-layout"><section class="panel"><form id="ticket-form"><div class="form-section"><h3>01 / 基本信息</h3><div class="form-grid"><label class="span-two">报修标题<input name="title" minlength="3" maxlength="100" placeholder="例如：宿舍洗手池水龙头持续漏水" required></label><label class="span-two">具体地点<input name="location" minlength="3" maxlength="160" placeholder="楼栋 + 楼层 + 房间号，例如：紫荆公寓3栋402室" required></label><label>故障分类<select name="category">${options(categories)}</select></label><label>优先级<select name="priority">${options(priorities)}</select></label></div></div><div class="form-section"><h3>02 / 描述问题</h3><label>故障描述<textarea name="description" minlength="10" maxlength="3000" rows="6" placeholder="请描述故障现象、发现时间，以及是否影响正常使用。无需推测故障原因。" required></textarea><small>10–3000字 · 你的原始描述会完整保留</small></label></div><div class="form-section"><h3>03 / 现场图片（选填）</h3><label class="upload-area">${icon('upload')}选择图片，帮助维修人员更快了解现场<input name="file" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG、JPEG、WebP · 每张不超过5MB；后续可在详情中补充</small></label><p id="create-error" class="error-text" role="alert"></p></div><div class="form-actions"><a href="/tickets" class="button secondary">暂不提交</a><button class="button" type="submit">提交报修 ${icon('arrow')}</button></div></form></section><aside class="assist-panel" aria-labelledby="assist-heading">
+  ${icon('spark')}
+  <h3 id="assist-heading">AI 报修助手</h3>
+  <p>整理描述、建议分类，并提示可以补充的信息。</p>
+  <button type="button" class="button small" id="ai-suggest">AI 整理</button>
+  <button type="button" class="button small secondary" id="rule-suggest">基础提示</button>
+  <span class="assist-label">点击 AI 整理会将故障描述发给课程网关。请把具体地址填在地点栏，描述中请勿填写姓名、学号或联系方式。</span>
+  <p id="assist-status" role="status" hidden></p>
+  <div id="assist-result" class="assist-result" hidden></div>
+ </aside></div>`;
+ const form = $('#ticket-form');
+ let originalDescription;
+ bindRepairAssist(form, source => { originalDescription ??= source; });
+ form.addEventListener('submit', async event=>{
+   event.preventDefault();const button=$('button[type=submit]',form),data=Object.fromEntries(new FormData(form)),file=data.file;delete data.file;
    if (file?.size>5*1024*1024) { $('#create-error').textContent='图片不得超过5MB';return; }
-   data.original_description=data.description;button.disabled=true;button.textContent='正在提交…';form.dataset.key ||= freshKey();
+   data.original_description=originalDescription ?? data.description;button.disabled=true;button.textContent='正在提交…';form.dataset.key ||= freshKey();
    try { const result=await api('/tickets',{method:'POST',data,key:form.dataset.key});
      if(file?.size) { const files=new FormData();files.set('file',file);try{await api(`/tickets/${result.id}/attachments`,{method:'POST',data:files,key:freshKey()});}catch(error){toast('工单已创建，图片上传失败，请在详情中补充');await new Promise(resolve=>setTimeout(resolve,1500));} }
      location.href='/tickets/'+result.id;
    } catch(error) { $('#create-error').textContent=error.message;button.disabled=false;button.textContent='提交报修'; }
  });
 }
-function suggest() {
- const form=$('#ticket-form'),description=form.elements.description.value,locationValue=form.elements.location.value,result=$('#assist-result');
- const hints=[];if(locationValue.trim().length<3) hints.push('请补充楼栋、楼层和房间号。');if(description.trim().length<10) hints.push('请补充具体故障现象，至少10个字。');if(!/今天|昨天|上午|下午|晚上|时间|\d+[点日月天时]/.test(description)) hints.push('建议补充发现时间或持续时长。');
- let category='其他';for(const [words,name] of [[/水|电灯|插座|照明|漏|排水/,'水电'],[/网|信号|连接/,'网络'],[/桌|椅|门|床|柜/,'家具'],[/空调|制冷|制热/,'空调']]) if(words.test(description)){category=name;break;}
- result.hidden=false;result.innerHTML=`<strong>建议分类：${category}</strong><p>${hints.length?hints.map(esc).join('<br>'):'信息基本完整。提交前请再次确认地点与故障现象。'}</p><button type="button" class="link-button" data-action="apply-category" data-category="${category}">采用此分类 →</button><small>仅依据关键词，不判断故障原因。</small>`;
+function ruleSuggestion(description) {
+ const hints = [];
+ if (description.trim().length < 10) hints.push('请补充具体故障现象，至少 10 个字。');
+ if (!/今天|昨天|上午|下午|晚上|时间|\d+[点日月天时]/.test(description)) {
+  hints.push('建议补充发现时间或持续时长。');
+ }
+ const rules = [[/水|电灯|插座|照明|漏|排水/,'水电'], [/网|信号|连接/,'网络'],
+                [/桌|椅|门|床|柜/,'家具'], [/空调|制冷|制热/,'空调']];
+ const category = rules.find(([words]) => words.test(description))?.[1] ?? '其他';
+ return {category, hints};
 }
+
+function bindRepairAssist(form, preserveOriginal) {
+ const aiButton = $('#ai-suggest');
+ const ruleButton = $('#rule-suggest');
+ const status = $('#assist-status');
+ const result = $('#assist-result');
+ const description = form.elements.description;
+
+ function showStatus(message) {
+  status.textContent = message;
+  status.hidden = !message;
+ }
+
+ function render(suggestion, source, fromModel) {
+  const missingLocation = form.elements.location.value.trim().length < 3;
+  const hints = missingLocation ? ['请补充楼栋、楼层和房间号。', ...suggestion.hints] : suggestion.hints;
+  const category = suggestion.category;
+  let currentDescription = source;
+  result.innerHTML = `<small>${fromModel ? 'AI 建议 · 采用前请核对' : '基础提示 · 未调用 AI'}</small>
+   ${fromModel ? '<h4>描述草稿</h4><p id="suggested-draft" class="assist-draft"></p><button type="button" class="button small secondary" id="use-draft">采用草稿</button>' : ''}
+   <h4>建议分类 · ${esc(category)}</h4>
+   <button type="button" class="button small secondary" id="use-category">采用分类</button>
+   <h4>可补充的信息</h4>
+   ${hints.length ? `<ul>${hints.map(hint => `<li>${esc(hint)}</li>`).join('')}</ul>` : '<p>现有信息已足够，请核对后提交。</p>'}`;
+  result.hidden = false;
+
+  function canApply() {
+   if ($('button[type=submit]', form).disabled) return false;
+   if (description.value === currentDescription) return true;
+   result.hidden = true;
+   showStatus('描述已修改，请重新生成建议。');
+   return false;
+  }
+
+  if (fromModel) {
+   $('#suggested-draft', result).textContent = suggestion.draft;
+   const useDraft = $('#use-draft', result);
+   useDraft.addEventListener('click', () => {
+    if (!canApply()) return;
+    preserveOriginal(source);
+    description.value = currentDescription = suggestion.draft;
+    useDraft.disabled = true;
+    useDraft.textContent = '已采用草稿';
+    description.focus();
+   });
+  }
+  const useCategory = $('#use-category', result);
+  useCategory.addEventListener('click', () => {
+   if (!canApply()) return;
+   form.elements.category.value = category;
+   useCategory.textContent = '已采用分类';
+  });
+ }
+
+ ruleButton.addEventListener('click', () => {
+  showStatus('');
+  render(ruleSuggestion(description.value), description.value, false);
+ });
+
+ aiButton.addEventListener('click', async () => {
+  const source = description.value;
+  if (source.trim().length < 10) {
+   showStatus('请先填写至少 10 字的故障描述。');
+   render(ruleSuggestion(source), source, false);
+   description.focus();
+   return;
+  }
+
+  aiButton.disabled = ruleButton.disabled = true;
+  aiButton.textContent = '正在整理…';
+  result.hidden = true;
+  showStatus('正在生成建议，表单仍可编辑。');
+  try {
+   const suggestion = await api('/tickets/assist', {method:'POST', data:{description:source}});
+   if (description.value !== source) {
+    showStatus('描述已修改，请重新生成建议。');
+    return;
+   }
+   showStatus('建议已生成，请核对后选择采用。');
+   render(suggestion, source, true);
+  } catch (error) {
+   showStatus(error.message.replace(/。$/, '') + '。以下为本地基础提示。');
+   render(ruleSuggestion(description.value), description.value, false);
+  } finally {
+   aiButton.disabled = ruleButton.disabled = false;
+   aiButton.textContent = 'AI 整理';
+  }
+ });
+}
+
 function allowedActions(ticket) {
  if(['completed','cancelled'].includes(ticket.status)) return [];
  let buttons=[];
@@ -103,7 +210,7 @@ async function statisticsPage() {
  $('#page-content').innerHTML=`${statsCards(stats)}<div class="bottom-grid"><section class="panel"><div class="panel-heading"><h2>工单状态分布</h2><span class="muted">共 ${stats.total} 份</span></div><div class="panel-body">${Object.entries(states).map(([key,label])=>`<div class="chart-row"><span>${label}</span><meter class="chart-meter" min="0" max="${Math.max(stats.total,1)}" value="${stats.by_status[key]}">${stats.by_status[key]}</meter><strong>${stats.by_status[key]}</strong></div>`).join('')}</div></section><section class="panel"><div class="panel-heading"><h2>故障分类</h2></div><div class="panel-body">${stats.categories.length?stats.categories.map(row=>`<div class="chart-row"><span>${esc(row.category)}</span><meter class="chart-meter" min="0" max="${stats.total}" value="${row.count}">${row.count}</meter><strong>${row.count}</strong></div>`).join(''):'<p class="muted">暂无数据</p>'}<div class="chart-summary">${stats.average_rating??'—'}<small> / 5</small></div><p class="muted">已评价工单平均满意度</p></div></section></div>`;
 }
 function profilePage() { heading('个人信息','你的账户与所属服务角色。','MY ACCOUNT');$('#page-content').innerHTML=`<section class="panel profile-card"><div class="profile-header"><span class="avatar">${esc(user.name[0])}</span><div><h2>${esc(user.name)}</h2><span class="muted">${roles[user.role]} · 已登录</span></div></div><div class="panel-body"><dl class="detail-meta">${[['用户名',user.username],['账户类型',roles[user.role]],['会话有效期','登录后8小时'],['可见范围',user.role==='student'?'仅本人报修':user.role==='worker'?'仅获派维修任务':'全部工单']].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div></section>`; }
-function helpPage() { heading('使用帮助','让报修更顺畅，让每一步操作更清楚。','HELP & SUPPORT');$('#page-content').innerHTML=`<section class="panel"><div class="panel-heading"><h2>校园服务指南</h2></div><div class="panel-body help-list"><h3>如何提交一份有效报修？</h3><p>学生点击“发起报修”，写明具体地点、故障现象与发现时间，选择分类和优先级，可上传现场图片。基础提示只检查关键词和缺失信息，不调用AI，不替你提交。</p><h3>管理员和维修人员如何协作？</h3><p>管理员在待分配工单中选择维修人员；获派人员接单后进入处理中，添加处理记录，维修结束后填写实际结果并提交，等待学生确认。</p><h3>维修后仍有问题怎么办？</h3><p>学生可在待确认工单选择“问题未解决”并说明现象，工单回到处理中。确认解决后完成工单，可以给予1–5分评价。</p><h3>什么时候可以取消？</h3><p>本人报修在待分配、待接单阶段可以取消。维修开始后无法直接取消，可通过补充信息与工作人员沟通。</p><h3>如何注册不同账户类型？</h3><p>学生可直接注册。维修人员和后勤管理员需要向管理方获取对应角色的邀请码，填写后创建独立真实账户。演示账号仅用于本机体验，不影响真实注册账户。</p><h3>隐私与图片</h3><p>报修与附件仅对本人、获派维修人员及管理员开放。图片限PNG/JPEG/WebP，每张5MB，每单最多10张。不要上传证件、密码等无关敏感信息。</p></div></section>`; }
+function helpPage() { heading('使用帮助','让报修更顺畅，让每一步操作更清楚。','HELP & SUPPORT');$('#page-content').innerHTML=`<section class="panel"><div class="panel-heading"><h2>校园服务指南</h2></div><div class="panel-body help-list"><h3>如何提交一份有效报修？</h3><p>学生点击“发起报修”，写明具体地点、故障现象与发现时间，选择分类和优先级，可上传现场图片。AI 报修助手可整理描述、建议分类并提示补充信息。你可以采用并编辑建议，再手动提交。基础提示可在 AI 不可用时使用。</p><h3>管理员和维修人员如何协作？</h3><p>管理员在待分配工单中选择维修人员；获派人员接单后进入处理中，添加处理记录，维修结束后填写实际结果并提交，等待学生确认。</p><h3>维修后仍有问题怎么办？</h3><p>学生可在待确认工单选择“问题未解决”并说明现象，工单回到处理中。确认解决后完成工单，可以给予1–5分评价。</p><h3>什么时候可以取消？</h3><p>本人报修在待分配、待接单阶段可以取消。维修开始后无法直接取消，可通过补充信息与工作人员沟通。</p><h3>如何注册不同账户类型？</h3><p>学生可直接注册。维修人员和后勤管理员需要向管理方获取对应角色的邀请码，填写后创建独立真实账户。演示账号仅用于本机体验，不影响真实注册账户。</p><h3>隐私与图片</h3><p>报修与附件仅对本人、获派维修人员及管理员开放。图片限PNG/JPEG/WebP，每张5MB，每单最多10张。不要上传证件、密码等无关敏感信息。</p></div></section>`; }
 async function loadPage() {
  const view=$('#workspace');if(!view)return;const page=view.dataset.page;
  $('#page-content').innerHTML='<div class="loading-state"><span class="spinner"></span>正在加载…</div>';
@@ -129,7 +236,7 @@ async function initialize() {
  }
 }
 document.addEventListener('click',async event=>{const button=event.target.closest('[data-action]');if(!button)return;
- try {switch(button.dataset.action){case'retry':await loadPage();break;case'previous':listPage--;await loadPage();break;case'next':listPage++;await loadPage();break;case'clear-filter':listFilter={};listPage=1;await loadPage();break;case'suggest':suggest();break;case'apply-category':$('#ticket-form').elements.category.value=button.dataset.category;toast('已采用分类建议，请继续确认描述');break;case'ticket-action':await openAction(button.dataset.operation);break;}}
+ try {switch(button.dataset.action){case'retry':await loadPage();break;case'previous':listPage--;await loadPage();break;case'next':listPage++;await loadPage();break;case'clear-filter':listFilter={};listPage=1;await loadPage();break;case'ticket-action':await openAction(button.dataset.operation);break;}}
  catch(error){toast(error.message);}
 });
 $('#close-dialog').addEventListener('click',()=>$('#action-dialog').close());$('#cancel-dialog').addEventListener('click',()=>$('#action-dialog').close());

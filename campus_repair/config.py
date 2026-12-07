@@ -3,6 +3,10 @@ import os
 from pathlib import Path
 import re
 
+COURSE_AI_HOST = "ai-gateway.devops.hello1023.com"
+COURSE_AI_BASE_URL = f"https://{COURSE_AI_HOST}/v1"
+COURSE_AI_MODEL = "course-chat"
+
 
 class ConfigurationError(Exception):
     def __init__(self, code, field, rule):
@@ -25,7 +29,10 @@ def decimal_integer(value, field, minimum, maximum):
 
 
 def load_config(overrides=None):
-    names = ("APP_ENV", "DATABASE_PATH", "LOG_LEVEL", "DB_TIMEOUT_SECONDS", "COOKIE_SECURE", "DEMO_MODE", "DEMO_PASSWORD", "ADMIN_INVITE_CODE", "WORKER_INVITE_CODE")
+    names = ("APP_ENV", "DATABASE_PATH", "LOG_LEVEL", "DB_TIMEOUT_SECONDS",
+             "COOKIE_SECURE", "DEMO_MODE", "DEMO_PASSWORD", "ADMIN_INVITE_CODE",
+             "WORKER_INVITE_CODE", "AI_BASE_URL", "AI_API_KEY", "AI_MODEL",
+             "AI_TIMEOUT_SECONDS")
     values = {name: os.environ[name] for name in names if name in os.environ}
     if overrides:
         values.update({key: val for key, val in overrides.items() if key in names})
@@ -63,5 +70,17 @@ def load_config(overrides=None):
         if not isinstance(value, str) or (value and len(value) < (12 if key == 'DEMO_PASSWORD' else 16)):
             raise invalid(key, 'Value too short or invalid')
         extras[key] = value
+    ai_base_url = values.get("AI_BASE_URL", COURSE_AI_BASE_URL)
+    if ai_base_url != COURSE_AI_BASE_URL:
+        raise invalid("AI_BASE_URL", "Expected the fixed HTTPS course gateway")
+    ai_model = values.get("AI_MODEL", COURSE_AI_MODEL)
+    if ai_model != COURSE_AI_MODEL:
+        raise invalid("AI_MODEL", "Expected the course chat model")
+    ai_key = values.get("AI_API_KEY", "")
+    if not isinstance(ai_key, str) or (ai_key and not re.fullmatch(r"[!-~]{16,256}", ai_key)):
+        raise invalid("AI_API_KEY", "Expected a printable ASCII key or empty value")
+    ai_timeout = decimal_integer(values.get("AI_TIMEOUT_SECONDS", "8"),
+                                 "AI_TIMEOUT_SECONDS", 1, 15)
     return {**extras, "APP_ENV": values["APP_ENV"], "DATABASE_PATH": str(path),
-            "LOG_LEVEL": level, "DB_TIMEOUT_SECONDS": timeout}
+            "LOG_LEVEL": level, "DB_TIMEOUT_SECONDS": timeout, "AI_BASE_URL": ai_base_url,
+            "AI_API_KEY": ai_key, "AI_MODEL": ai_model, "AI_TIMEOUT_SECONDS": ai_timeout}

@@ -4,9 +4,13 @@ import io
 
 from flask import Blueprint, current_app, g, jsonify, redirect, render_template, request, send_file
 from campus_repair.repositories import store
-from campus_repair.services import accounts, workorders
+from campus_repair.services import accounts, repair_assist, workorders
 
 blueprint = Blueprint('portal', __name__)
+
+@blueprint.record_once
+def configure_repair_assist(state):
+    state.app.extensions['repair_assist_limit'] = repair_assist.SuggestionLimit()
 
 
 def success(data):
@@ -93,6 +97,16 @@ def ticket_list():
 @authenticated
 def ticket_create():
     return success(workorders.create_ticket(g.user, body(), request.headers.get('Idempotency-Key')))
+
+@blueprint.post('/api/v1/tickets/assist')
+@authenticated
+def ticket_assist():
+    request.max_content_length = 48 * 1024
+    result = repair_assist.suggest(g.user, body(), current_app.config,
+                                   current_app.extensions['repair_assist_limit'])
+    response = success(result)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
 
 
 @blueprint.get('/api/v1/tickets/<int:ticket_id>')

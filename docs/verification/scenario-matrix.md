@@ -20,3 +20,13 @@
 | C4 | G03 | test_governance.py映射完整性；实施记录逐项核验 | 4.3、5.2 |
 
 治理自动化只能证明所检查的依赖/命名/文档约束；真正另起会话和另一人异机评审需独立证据，不能冒充已执行。
+
+## 学生 AI 报修助手
+
+| Scenario | 验证途径 |
+| --- | --- |
+| AI01 | `test_AI01_suggestion_is_read_only_and_original_is_saved`，浏览器采用、编辑、提交和原文对照 |
+| AI02 | `test_AI02_authentication_csrf_role_input_and_quota` |
+| AI03 | `test_AI03_*`，配置、脱敏、事务边界、地址校验、TLS 主机名和输出校验 |
+| AI04 | `test_AI04_*`，受控超时、模型禁用和失败时手动报修，浏览器回退 |
+| AI05 | Docker 健康检查、学生端实测和 `repair-assist-v1` 课程网关评测 |
