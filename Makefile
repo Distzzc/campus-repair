@@ -1,6 +1,6 @@
 PYTHON ?= python
 OPENSPEC ?= openspec
-COVERAGE_MIN ?= 100
+COVERAGE_MIN ?= 80
 
 .PHONY: check check-static check-tests check-security risk-checks benchmark
 

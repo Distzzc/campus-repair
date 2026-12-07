@@ -1,0 +1,24 @@
+{
+  "sha": "b4a2e8ef2280533262bea7c25dcb5531df0dc38f",
+  "state": "open",
+  "mergeable": true,
+  "mergeable_state": "clean",
+  "checks": [
+    {
+      "name": "quality-gate",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/Distzzc/campus-repair/actions/runs/47823629161/job/146644181158",
+      "app_id": 15368
+    }
+  ],
+  "runs": [
+    {
+      "id": 47823629161,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Distzzc/campus-repair/actions/runs/47823629161",
+      "attempt": 1
+    }
+  ]
+}
