@@ -30,3 +30,13 @@
 | AI03 | `test_AI03_*`，配置、脱敏、事务边界、地址校验、TLS 主机名和输出校验 |
 | AI04 | `test_AI04_*`，受控超时、模型禁用和失败时手动报修，浏览器回退 |
 | AI05 | Docker 健康检查、学生端实测和 `repair-assist-v1` 课程网关评测 |
+
+## 管理员疑似重复检查
+
+| Scenario | 验证途径 |
+| --- | --- |
+| AD01 | `test_AD01_AD03_admin_matches_only_authorized_local_candidates`，浏览器检查并打开原工单 |
+| AD02 | `test_AD02_checks_role_csrf_resource_and_empty_body` |
+| AD03 | `test_AD03_*`，时间窗、分类、楼栋、候选上限、脱敏输入和输出验证 |
+| AD04 | `test_AD04_*`，以及浏览器验证空态和本地候选 |
+| AD05 | 课程网关 `admin-duplicates-v1`、隔离浏览器实测与 Compose 部署 |

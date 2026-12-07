@@ -193,9 +193,54 @@ function allowedActions(ticket) {
 async function detailPage(id) {
  const ticket=await api('/tickets/'+id);currentTicket=ticket;
  heading('工单详情','记录每一步进展，让处理过程清晰可见。','REPAIR DETAILS');
- $('#page-content').innerHTML=`<div class="detail-layout"><div><section class="panel"><div class="panel-heading"><span class="ticket-number">#BX${String(id).padStart(5,'0')}</span>${badge(ticket.status)}</div><div class="panel-body"><h2>${esc(ticket.title)}</h2><p class="detail-text">${esc(ticket.description)}</p>${ticket.description!==ticket.original_description?`<details><summary>查看原始描述</summary><p class="detail-text">${esc(ticket.original_description)}</p></details>`:''}<dl class="detail-meta">${[['报修地点',ticket.location],['故障分类',ticket.category],['优先级',priorities[ticket.priority]],['报修人',ticket.owner_name],['维修人员',ticket.assignee_name||'待分配'],['提交时间',date(ticket.created_at)]].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></div></section><section class="panel"><div class="panel-heading"><h2>现场图片 <span class="muted">${ticket.attachments.length}/10</span></h2></div><div class="panel-body">${ticket.attachments.length?`<div class="attachment-grid">${ticket.attachments.map(file=>`<a href="/api/v1/attachments/${file.id}" target="_blank" rel="noopener"><img src="/api/v1/attachments/${file.id}" alt="工单现场图片" loading="lazy"></a>`).join('')}</div>`:'<p class="muted">暂未添加现场图片。</p>'}${!['completed','cancelled'].includes(ticket.status)?`<label class="upload-area">${icon('upload')}补充现场图片<input id="attachment-file" type="file" accept="image/png,image/jpeg,image/webp"><small>每张不超过5MB，仅工单授权人员可访问</small></label>`:''}<p id="upload-error" class="error-text"></p></div></section>${ticket.review?`<section class="panel"><div class="panel-heading"><h2>维修评价</h2></div><div class="panel-body"><div class="review-stars">${'★'.repeat(ticket.review.rating)}${'☆'.repeat(5-ticket.review.rating)}</div><p class="detail-text">${esc(ticket.review.comment||'已完成评价，感谢反馈。')}</p></div></section>`:''}<section class="panel"><div class="panel-heading"><h2>处理时间线</h2><span class="muted">${ticket.events.length} 条记录</span></div><div class="panel-body timeline">${[...ticket.events].reverse().map(event=>`<div class="timeline-item"><h4>${esc(actionNames[event.action]||event.action)} <span class="muted">· ${esc(event.actor_name)}</span></h4><p>${esc(event.note)}</p><small>${date(event.created_at)} ${event.before_status!==event.after_status?' · '+esc(states[event.after_status]):''}</small></div>`).join('')}</div></section></div><aside class="detail-side"><section class="panel"><div class="panel-heading"><h2>下一步操作</h2></div><div class="panel-body">${allowedActions(ticket).map(([action,label])=>`<button class="button ${['cancel','reopen'].includes(action)?'secondary':''}" data-action="ticket-action" data-operation="${action}">${label}</button>`).join('')}${ticket.status==='completed'&&user.role==='student'&&!ticket.review?'<button class="button" data-action="ticket-action" data-operation="review">评价本次维修</button>':''}${['completed','cancelled'].includes(ticket.status)?'<p class="muted">工单已结束，完整处理记录将保留。</p>':''}<a class="text-link" href="/tickets">← 返回工单列表</a></div></section><section class="assist-panel">${icon('help')}<h3>有新的情况？</h3><p>可在处理中补充说明或图片。收到维修结果后，请及时确认；若问题未解决，可反馈后继续处理。</p></section></aside></div>`;
+ $('#page-content').innerHTML=`<div class="detail-layout"><div><section class="panel"><div class="panel-heading"><span class="ticket-number">#BX${String(id).padStart(5,'0')}</span>${badge(ticket.status)}</div><div class="panel-body"><h2>${esc(ticket.title)}</h2><p class="detail-text">${esc(ticket.description)}</p>${ticket.description!==ticket.original_description?`<details><summary>查看原始描述</summary><p class="detail-text">${esc(ticket.original_description)}</p></details>`:''}<dl class="detail-meta">${[['报修地点',ticket.location],['故障分类',ticket.category],['优先级',priorities[ticket.priority]],['报修人',ticket.owner_name],['维修人员',ticket.assignee_name||'待分配'],['提交时间',date(ticket.created_at)]].map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></div></section><section class="panel"><div class="panel-heading"><h2>现场图片 <span class="muted">${ticket.attachments.length}/10</span></h2></div><div class="panel-body">${ticket.attachments.length?`<div class="attachment-grid">${ticket.attachments.map(file=>`<a href="/api/v1/attachments/${file.id}" target="_blank" rel="noopener"><img src="/api/v1/attachments/${file.id}" alt="工单现场图片" loading="lazy"></a>`).join('')}</div>`:'<p class="muted">暂未添加现场图片。</p>'}${!['completed','cancelled'].includes(ticket.status)?`<label class="upload-area">${icon('upload')}补充现场图片<input id="attachment-file" type="file" accept="image/png,image/jpeg,image/webp"><small>每张不超过5MB，仅工单授权人员可访问</small></label>`:''}<p id="upload-error" class="error-text"></p></div></section>${ticket.review?`<section class="panel"><div class="panel-heading"><h2>维修评价</h2></div><div class="panel-body"><div class="review-stars">${'★'.repeat(ticket.review.rating)}${'☆'.repeat(5-ticket.review.rating)}</div><p class="detail-text">${esc(ticket.review.comment||'已完成评价，感谢反馈。')}</p></div></section>`:''}<section class="panel"><div class="panel-heading"><h2>处理时间线</h2><span class="muted">${ticket.events.length} 条记录</span></div><div class="panel-body timeline">${[...ticket.events].reverse().map(event=>`<div class="timeline-item"><h4>${esc(actionNames[event.action]||event.action)} <span class="muted">· ${esc(event.actor_name)}</span></h4><p>${esc(event.note)}</p><small>${date(event.created_at)} ${event.before_status!==event.after_status?' · '+esc(states[event.after_status]):''}</small></div>`).join('')}</div></section></div><aside class="detail-side"><section class="panel"><div class="panel-heading"><h2>下一步操作</h2></div><div class="panel-body">${allowedActions(ticket).map(([action,label])=>`<button class="button ${['cancel','reopen'].includes(action)?'secondary':''}" data-action="ticket-action" data-operation="${action}">${label}</button>`).join('')}${ticket.status==='completed'&&user.role==='student'&&!ticket.review?'<button class="button" data-action="ticket-action" data-operation="review">评价本次维修</button>':''}${['completed','cancelled'].includes(ticket.status)?'<p class="muted">工单已结束，完整处理记录将保留。</p>':''}<a class="text-link" href="/tickets">← 返回工单列表</a></div></section>${user.role === 'admin' ? duplicatePanel(ticket) : `<section class="assist-panel">${icon('help')}<h3>有新的情况？</h3><p>可在处理中补充说明或图片。收到维修结果后，请及时确认；若问题未解决，可反馈后继续处理。</p></section>`}</aside></div>`;
+ const duplicateButton = $('#duplicate-check');
+ if (duplicateButton) duplicateButton.addEventListener('click', () => checkDuplicates(duplicateButton, ticket.id));
  $('#attachment-file')?.addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;const data=new FormData();data.set('file',file);event.target.disabled=true;try{await api(`/tickets/${id}/attachments`,{method:'POST',data,key:freshKey()});toast('图片已添加');await detailPage(id);}catch(error){$('#upload-error').textContent=error.message;event.target.disabled=false;}});
 }
+function duplicatePanel(ticket) {
+ if (['completed', 'cancelled'].includes(ticket.status)) return '';
+ return `<section class="assist-panel duplicate-panel" aria-labelledby="duplicate-heading">
+  ${icon('spark')}
+  <h3 id="duplicate-heading">疑似重复工单</h3>
+  <p>核对同楼栋、同分类且提交时间相差不超过 48 小时的在办工单。</p>
+  <button type="button" class="button small" id="duplicate-check">检查疑似重复</button>
+  <p id="duplicate-status" role="status" hidden></p>
+  <div id="duplicate-result" class="assist-result" hidden></div>
+ </section>`;
+}
+
+async function checkDuplicates(button, ticketId) {
+ const status = $('#duplicate-status');
+ const result = $('#duplicate-result');
+ button.disabled = true;
+ button.textContent = '正在检查…';
+ status.hidden = false;
+ status.textContent = '正在比对在办工单。';
+ result.hidden = true;
+
+ try {
+  const data = await api(`/tickets/${ticketId}/duplicate-check`, {method:'POST', data:{}});
+  const mode = data.mode === 'ai' ? 'AI 建议' : '本地待核对候选';
+  status.textContent = data.notice || `找到 ${data.items.length} 条建议核对的工单。`;
+  if (!data.items.length) return;
+  result.innerHTML = `<small>${mode} · 请打开原工单核对</small>
+   ${data.signals.length ? `<p>当前工单线索 · ${esc(data.signals.join('、'))}</p>` : ''}
+   <ul class="duplicate-list">${data.items.map(item => `<li>
+    <a class="text-link" href="/tickets/${Number(item.id)}">#BX${esc(String(item.id).padStart(5,'0'))} · ${esc(item.title)}</a>
+    <span>${esc(states[item.status])} · ${esc(date(item.created_at))}</span>
+    <span>${esc(item.location)}</span>
+    <span>${esc(item.reason)}${item.signals.length ? ` · ${esc(item.signals.join('、'))}` : ''}</span>
+   </li>`).join('')}</ul>`;
+  result.hidden = false;
+ } catch (error) {
+  status.textContent = error.message;
+ } finally {
+  button.disabled = false;
+  button.textContent = '检查疑似重复';
+ }
+}
+
 async function openAction(name) {
  pendingAction=name;const dialog=$('#action-dialog'),fields=$('#dialog-fields');$('#dialog-error').textContent='';$('#action-form').dataset.key=freshKey();$('#dialog-title').textContent=name==='review'?'评价本次维修':actionNames[name];
  if(name==='assign') { const workers=await api('/workers');fields.innerHTML=workers.length?`<label>维修人员<select name="assignee_id">${workers.map(worker=>`<option value="${worker.id}">${esc(worker.name)}</option>`).join('')}</select></label>`:'<p class="muted">还没有维修人员，请先凭邀请码注册维修账户。</p>'; }

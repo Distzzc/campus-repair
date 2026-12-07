@@ -24,3 +24,7 @@
 ## 学生 AI 报修助手
 
 第一期 `student-ai-repair-assistant` 提供学生报修前的描述整理、建议分类与补充提示。部署方式、隔离检查、课程网关评测和浏览器实测见[学生 AI 验证记录](../verification/student-ai-repair-assistant.md)。
+
+## 管理员疑似重复工单
+
+第二期 `admin-ai-duplicate-tickets` 的课程网关评测、管理员浏览器验收及展示容器状态见[管理员疑似重复工单验证](../verification/admin-ai-duplicate-tickets.md)。

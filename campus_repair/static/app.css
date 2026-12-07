@@ -16,3 +16,8 @@
 .assist-result .assist-draft{color:#29434b;white-space:pre-wrap;overflow-wrap:anywhere}
 .assist-panel #assist-status{color:#3b6452}
 .assist-panel #ai-suggest,.assist-panel #rule-suggest{margin:0 4px 6px 0}
+
+.duplicate-panel #duplicate-status{color:#3b6452}
+.duplicate-panel .duplicate-list{list-style:none;padding:0;margin:10px 0 0}
+.duplicate-list li{display:grid;gap:3px;border-top:1px solid #d9e6db;padding:10px 0;overflow-wrap:anywhere}
+.duplicate-list .text-link{display:block}
