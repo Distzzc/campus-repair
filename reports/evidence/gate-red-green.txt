@@ -1,0 +1,176 @@
+Temporary checkout only: disable the stale-version guard, then restore it.
+
+[RED] $ make check
+/Applications/Xcode.app/Contents/Developer/usr/bin/make check-static
+python scripts/check_standards.py
+Standards defects: 0
+node --check campus_repair/static/app.js
+node --check campus_repair/static/logistics.js
+openspec validate --all --strict --no-interactive
+✓ change/admin-ai-duplicate-tickets
+✓ spec/application-foundation
+✓ change/complete-repair-workflow
+✓ spec/engineering-governance
+✓ change/extend-campus-logistics-service-desk
+✓ spec/health-observability
+✓ change/pku-campus-interface-redesign
+✓ spec/reproducible-runtime
+✓ change/student-ai-repair-assistant
+✓ change/student-repair-advice
+✓ change/worker-ai-timeline-summary
+Totals: 11 passed, 0 failed (11 items)
+/Applications/Xcode.app/Contents/Developer/usr/bin/make check-tests
+python -m coverage run --branch --source=campus_repair -m pytest -q
+.F...................................................................... [ 43%]
+........................................................................ [ 87%]
+...............F.....                                                    [100%]
+=================================== FAILURES ===================================
+_____________ test_W04_concurrent_old_version_cannot_append_twice ______________
+
+portal = <Flask 'campus_repair'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109e87470>
+
+    def test_W04_concurrent_old_version_cannot_append_twice(portal, monkeypatch):
+        client, _ = register(portal, 'parallel_notes')
+        identifier = ticket_id(client)
+        notes = ['并发提交的第一条说明', '并发提交的第二条说明']
+        requests = [(str(uuid4()), {'action': 'note', 'version': 1, 'note': note}) for note in notes]
+        replies = concurrent_requests(portal, client, f'/tickets/{identifier}/actions', requests, monkeypatch)
+>       assert sorted(status for status, _ in replies) == [200, 409]
+E       assert [200, 200] == [200, 409]
+E
+E         At index 1 diff: 200 != 409
+E         Use -v to get more diff
+
+tests/test_acceptance_risks.py:56: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"timestamp":"2026-12-07T12:36:36.290Z","level":"INFO","event":"startup_completed","request_id":null,"method":null,"path":null,"status_code":null,"duration_ms":null}
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-07T12:36:36.291Z","level":"INFO","event":"request_completed","request_id":"c2226d82-f454-48d9-a4ed-a1b7cb07b786","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.619}
+{"timestamp":"2026-12-07T12:36:36.317Z","level":"INFO","event":"request_completed","request_id":"9df777cd-6561-4fa8-8ac3-a3feb832202e","method":"POST","path":"/api/v1/register","status_code":200,"duration_ms":26.213}
+{"timestamp":"2026-12-07T12:36:36.318Z","level":"INFO","event":"request_completed","request_id":"5d5ce9ba-0d30-480e-8361-c8afea1e7d06","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.234}
+{"timestamp":"2026-12-07T12:36:36.318Z","level":"INFO","event":"request_completed","request_id":"51035024-5ace-4d2e-9baa-adb5fc1e8022","method":"POST","path":"/api/v1/tickets","status_code":200,"duration_ms":0.565}
+{"timestamp":"2026-12-07T12:36:36.319Z","level":"INFO","event":"request_completed","request_id":"3912b3e7-8f8c-47ed-b398-ed820429012c","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.202}
+{"timestamp":"2026-12-07T12:36:36.321Z","level":"INFO","event":"request_completed","request_id":"81e62b19-2258-4124-8215-559783553ed1","method":"POST","path":"/api/v1/tickets/<int:ticket_id>/actions","status_code":200,"duration_ms":1.158}
+{"timestamp":"2026-12-07T12:36:36.322Z","level":"INFO","event":"request_completed","request_id":"ff8dde10-6e2d-45b9-a02a-f1b9be201b8f","method":"POST","path":"/api/v1/tickets/<int:ticket_id>/actions","status_code":200,"duration_ms":2.474}
+__________________ test_W04_idempotency_version_and_rollback ___________________
+
+actors = {'admin': <FlaskClient <Flask 'campus_repair'>>, 'student': <FlaskClient <Flask 'campus_repair'>>, 'worker': <FlaskClient <Flask 'campus_repair'>>}
+portal = <Flask 'campus_repair'>
+
+    def test_W04_idempotency_version_and_rollback(actors, portal):
+        client = actors['student']; key = str(uuid4()); payload = ticket_data()
+        first = post(client, '/tickets', payload, key).json['data']
+        assert post(client, '/tickets', payload, key).json['data'] == first
+        assert post(client, '/tickets', {**payload, 'title':'不同的报修内容'}, key).status_code == 409
+        identifier = first['id']
+>       assert post(client, f'/tickets/{identifier}/actions', {'action':'note','version':99,'note':'测试说明'}).status_code == 409
+E       AssertionError: assert 200 == 409
+E        +  where 200 = <WrapperTestResponse streamed [200 OK]>.status_code
+E        +    where <WrapperTestResponse streamed [200 OK]> = post(<FlaskClient <Flask 'campus_repair'>>, '/tickets/1/actions', {'action': 'note', 'note': '测试说明', 'version': 99})
+
+tests/test_workflow.py:129: AssertionError
+---------------------------- Captured stdout setup -----------------------------
+{"timestamp":"2026-12-07T12:36:43.935Z","level":"INFO","event":"startup_completed","request_id":null,"method":null,"path":null,"status_code":null,"duration_ms":null}
+{"timestamp":"2026-12-07T12:36:43.936Z","level":"INFO","event":"request_completed","request_id":"168e9531-9fbe-4803-a5c4-a50889a0c723","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.46}
+{"timestamp":"2026-12-07T12:36:43.961Z","level":"INFO","event":"request_completed","request_id":"83356019-cbfb-4d56-a6da-b48a95e5a409","method":"POST","path":"/api/v1/register","status_code":200,"duration_ms":24.86}
+{"timestamp":"2026-12-07T12:36:43.962Z","level":"INFO","event":"request_completed","request_id":"db71ccde-4c70-483d-b530-3e8c4f3ce035","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.437}
+{"timestamp":"2026-12-07T12:36:43.987Z","level":"INFO","event":"request_completed","request_id":"2172db97-4b0d-40e0-9bbb-4833447e4e97","method":"POST","path":"/api/v1/register","status_code":200,"duration_ms":24.727}
+{"timestamp":"2026-12-07T12:36:43.988Z","level":"INFO","event":"request_completed","request_id":"50dcf6da-3900-4fb0-863d-7d5621f94830","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.556}
+{"timestamp":"2026-12-07T12:36:44.024Z","level":"INFO","event":"request_completed","request_id":"945ff64f-a32e-449d-8502-100f095ffe45","method":"POST","path":"/api/v1/register","status_code":200,"duration_ms":36.006}
+----------------------------- Captured stdout call -----------------------------
+{"timestamp":"2026-12-07T12:36:44.025Z","level":"INFO","event":"request_completed","request_id":"051edee0-4ca4-47aa-91c9-fbd8637ca9d3","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.268}
+{"timestamp":"2026-12-07T12:36:44.025Z","level":"INFO","event":"request_completed","request_id":"ee73bf5b-05e5-4b31-9604-96a757a2968d","method":"POST","path":"/api/v1/tickets","status_code":200,"duration_ms":0.622}
+{"timestamp":"2026-12-07T12:36:44.026Z","level":"INFO","event":"request_completed","request_id":"feee2257-dcce-41d4-b180-6be113985339","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.249}
+{"timestamp":"2026-12-07T12:36:44.026Z","level":"INFO","event":"request_completed","request_id":"76163a64-468e-4e42-ad0c-d1b32e5587f9","method":"POST","path":"/api/v1/tickets","status_code":200,"duration_ms":0.282}
+{"timestamp":"2026-12-07T12:36:44.027Z","level":"INFO","event":"request_completed","request_id":"2a5014c5-4303-4328-848a-956ef46a53d9","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.192}
+{"timestamp":"2026-12-07T12:36:44.027Z","level":"WARNING","event":"request_completed","request_id":"b4ada70c-6495-4a64-a2ea-91f925b1a009","method":"POST","path":"/api/v1/tickets","status_code":409,"duration_ms":0.27,"error_code":"IDEMPOTENCY_CONFLICT"}
+{"timestamp":"2026-12-07T12:36:44.028Z","level":"INFO","event":"request_completed","request_id":"48111c04-d886-41e7-ae40-4482db12cd05","method":"GET","path":"/api/v1/session","status_code":200,"duration_ms":0.182}
+{"timestamp":"2026-12-07T12:36:44.028Z","level":"INFO","event":"request_completed","request_id":"96ee2a60-221a-4c3e-969b-6929844f96eb","method":"POST","path":"/api/v1/tickets/<int:ticket_id>/actions","status_code":200,"duration_ms":0.557}
+=========================== short test summary info ============================
+FAILED tests/test_acceptance_risks.py::test_W04_concurrent_old_version_cannot_append_twice
+FAILED tests/test_workflow.py::test_W04_idempotency_version_and_rollback - As...
+2 failed, 163 passed in 8.67s
+make[1]: *** [check-tests] Error 1
+make: *** [check] Error 2
+[RED] exit=2
+
+[GREEN] $ make check
+/Applications/Xcode.app/Contents/Developer/usr/bin/make check-static
+python scripts/check_standards.py
+Standards defects: 0
+node --check campus_repair/static/app.js
+node --check campus_repair/static/logistics.js
+openspec validate --all --strict --no-interactive
+✓ change/admin-ai-duplicate-tickets
+✓ spec/application-foundation
+✓ change/complete-repair-workflow
+✓ spec/engineering-governance
+✓ change/extend-campus-logistics-service-desk
+✓ spec/health-observability
+✓ change/pku-campus-interface-redesign
+✓ spec/reproducible-runtime
+✓ change/student-ai-repair-assistant
+✓ change/student-repair-advice
+✓ change/worker-ai-timeline-summary
+Totals: 11 passed, 0 failed (11 items)
+/Applications/Xcode.app/Contents/Developer/usr/bin/make check-tests
+python -m coverage run --branch --source=campus_repair -m pytest -q
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+.....................                                                    [100%]
+165 passed in 8.39s
+python -m coverage report --skip-covered --fail-under=80
+Name                                            Stmts   Miss Branch BrPart  Cover
+---------------------------------------------------------------------------------
+campus_repair/__init__.py                          52      3      2      0    94%
+campus_repair/cli.py                               48     25      4      0    44%
+campus_repair/config.py                            68      4     34      3    93%
+campus_repair/course_gateway.py                   110     17     26      7    82%
+campus_repair/db.py                                43      6      8      1    86%
+campus_repair/logging_config.py                    35      1      4      0    97%
+campus_repair/mcp_client.py                        70     39     32      6    38%
+campus_repair/migration.py                         14      3      2      0    81%
+campus_repair/routes/logistics.py                 112      8     26      6    88%
+campus_repair/routes/mcp_server.py                 75     18     34     10    72%
+campus_repair/routes/portal.py                    164      7     28      7    93%
+campus_repair/server_logging.py                    24     24      2      0     0%
+campus_repair/services/accounts.py                 88      5     22      4    92%
+campus_repair/services/demo.py                     40      2     24      3    92%
+campus_repair/services/duplicate_check.py          99      3     32      3    95%
+campus_repair/services/logistics.py               192     27     68     17    81%
+campus_repair/services/logistics_assistant.py     259     35     96     20    83%
+campus_repair/services/logistics_catalog.py        33      5     12      5    78%
+campus_repair/services/logistics_seed.py           43     43     16      0     0%
+campus_repair/services/logistics_tools.py          22      1     10      1    94%
+campus_repair/services/repair_assist.py            74      6     28      5    89%
+campus_repair/services/timeline_summary.py        103      3     34      3    96%
+campus_repair/services/workorders.py              191     29     80     20    80%
+---------------------------------------------------------------------------------
+TOTAL                                            2066    314    636    121    82%
+
+9 files skipped due to complete coverage.
+/Applications/Xcode.app/Contents/Developer/usr/bin/make benchmark
+python -m scripts.benchmark_acceptance
+{
+  "requests": 240,
+  "clients": 4,
+  "tickets": 960,
+  "latency_p95_ms": 2.76,
+  "requests_per_second": 2044.89,
+  "thresholds": {
+    "max_p95_ms": 120,
+    "min_requests_per_second": 30
+  },
+  "passed": true
+}
+/Applications/Xcode.app/Contents/Developer/usr/bin/make check-security
+python scripts/check_secrets.py
+Secret scan: 212 worktree files, 0 historical blobs; workspace findings={}, history findings={}
+python -m pip_audit --strict --no-deps -r requirements-check.lock
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+No known vulnerabilities found
+[GREEN] exit=0
+
+Evidence: expected concurrency regression blocked, restored source passed.

@@ -1,0 +1,13 @@
+python -m scripts.benchmark_acceptance
+{
+  "requests": 240,
+  "clients": 4,
+  "tickets": 960,
+  "latency_p95_ms": 5.51,
+  "requests_per_second": 1326.35,
+  "thresholds": {
+    "max_p95_ms": 120,
+    "min_requests_per_second": 30
+  },
+  "passed": true
+}
