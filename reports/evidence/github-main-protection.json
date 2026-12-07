@@ -1,0 +1,15 @@
+{
+  "branch": "main",
+  "required_status_checks": [
+    {
+      "context": "quality-gate",
+      "app_id": 15368
+    }
+  ],
+  "strict": true,
+  "enforce_admins": true,
+  "pull_request_required": true,
+  "merge_approvals": 0,
+  "force_push": false,
+  "deletions": false
+}

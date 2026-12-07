@@ -1,0 +1,5 @@
+2026-12-07T12:52:22.4154962Z 165 passed in 19.85s
+2026-12-07T12:52:22.4987929Z python -m coverage report --skip-covered --fail-under=100
+2026-12-07T12:52:22.7241762Z TOTAL                                            2066    314    636    121    82%
+2026-12-07T12:52:22.7242412Z Coverage failure: total of 82 is less than fail-under=100
+2026-12-07T12:52:22.7396170Z ##[error]Process completed with exit code 2.

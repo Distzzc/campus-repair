@@ -172,6 +172,16 @@ GET /health免认证，每次读数据库元信息并SELECT 1；正常200及stat
 ## 验证与工程规范
 
 ```sh
+python -m pip install -r requirements-check.lock
+python -m pip install --no-deps --no-build-isolation -e .
+npm install -g @fission-ai/openspec@1.13.0
+make check
+make risk-checks
+```
+
+`make check` 为第 11 课验收门禁。检查 CI 与主干保护、可复跑的并发／事务／权限记录及录屏材料见 [reports/README.md](reports/README.md)。
+
+```sh
 python -m pytest -q
 python scripts/check_standards.py
 openspec validate --all --strict --no-interactive

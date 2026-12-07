@@ -1,0 +1,13 @@
+Baseline 167472f (isolated dependency locks)
+$ python -m pip_audit --strict --no-deps -r requirements-dev.lock
+Name       Version ID                  Fix Versions
+---------- ------- ------------------- ------------
+pytest     8.4.2   PYSEC-2026-1845     9.0.3
+pytest     8.4.2   PYSEC-2026-1845     9.0.3
+setuptools 80.9.0  PYSEC-2026-3447     83.0.0
+setuptools 80.9.0  PYSEC-2026-3447     83.0.0
+setuptools 80.9.0  GHSA-xmj3-9gf7-h52w 84.1.0
+WARNING:pip_audit._cli:--no-deps is supported, but users are encouraged to fully hash their pinned dependencies
+WARNING:pip_audit._cli:Consider using a tool like `pip-compile`: https://pip-tools.readthedocs.io/en/latest/#using-hashes
+Found 5 known vulnerabilities in 2 packages
+exit=1

@@ -44,3 +44,7 @@
 ## 北京大学校园后勤服务台
 
 `extend-campus-logistics-service-desk` 的燕园地图、公告、知识库、学生问答、真实课程向量和 MCP 工具验证见[后勤服务台验证](../verification/campus-logistics-service-desk.md)。
+
+## 第 11 课验收
+
+课程验收命令及录屏核对、七类核查清单、评审与高风险记录统一收录在 [reports/README.md](../../reports/README.md)。
