@@ -40,3 +40,13 @@
 | AD03 | `test_AD03_*`，时间窗、分类、楼栋、候选上限、脱敏输入和输出验证 |
 | AD04 | `test_AD04_*`，以及浏览器验证空态和本地候选 |
 | AD05 | 课程网关 `admin-duplicates-v1`、隔离浏览器实测与 Compose 部署 |
+
+## 维修端处理时间线摘要
+
+| Scenario | 验证途径 |
+| --- | --- |
+| WS01 | `test_WS01_selected_highlights_are_local_quotes_and_read_only`，隔离浏览器核对摘录和原文跳转 |
+| WS02 | `test_WS02_denies_roles_other_worker_bad_csrf_and_extra_body` |
+| WS03 | `test_WS03_*`，退回轮次、确认和更新时的刷新保护 |
+| WS04 | `test_WS04_*`，数据最小化、建议编号校验、上限、缺失及回退 |
+| WS05 | 课程网关 `worker-timeline-v1`、隔离浏览器与展示 Docker |

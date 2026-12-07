@@ -7,6 +7,7 @@ import unicodedata
 from campus_repair import course_gateway
 from campus_repair.repositories import store
 from campus_repair.services.accounts import BusinessError, fail
+from campus_repair.services.fault_signals import fault_signals
 from campus_repair.services.workorders import authorized
 
 PROMPT_VERSION = 'admin-duplicates-v1'
@@ -20,26 +21,6 @@ BUILDING = re.compile(
     r'|(?:[a-z]?\d{1,3}|[一二三四五六七八九十]+|[a-z])(?:栋|座))'
 )
 NAMED_BUILDING = re.compile(r'^((?:图书馆|食堂|体育馆|校医院|活动中心)|.+?(?:楼|图书馆|食堂|体育馆|校医院|活动中心))')
-SIGNALS = (
-    '校园网连不上', '连不上校园网', '校园网连接失败', '校园网断开', '连不上网', '上不了网',
-    '校园网掉线', '频繁掉线', '网络中断', '网络不稳定', '网络卡顿', '网速慢', '断网',
-    '没有断网', '没有掉线', '并未断网', '未断网', '没断网', '不断网', '网线损坏', '网口松动', '网络端口松动',
-    'wi-fi搜不到', 'wifi搜不到', '搜不到wifi', '无线网搜不到', '无线信号消失',
-    'wi-fi可连接', 'wi-fi能连', 'wifi能连', '网络正常', '连接正常',
-    '网页打不开', '打不开网页', '无法打开网页', '无法上网', '无网络', '无信号',
-    '水龙头漏水', '水龙头滴水', '水龙头坏了', '漏水', '滴水', '渗水', '水管破裂',
-    '排水堵塞', '排水口堵塞', '排水不畅', '洗手池堵塞', '下水道堵塞', '返水', '污水外溢', '停水',
-    '整层停电', '全楼停电', '整栋停电', '停电', '插座没电', '插座无电', '插座松动',
-    '插座冒烟', '电线冒烟', '跳闸', '灯闪烁', '灯一直闪', '灯不亮', '灯不闪', '照明故障',
-    '灯管闪烁', '灯泡不亮', '走廊灯', '教室灯', '灯能亮', '灯光正常', '插座有电',
-    '空调不制冷', '制冷不佳', '不制冷', '制冷正常', '出热风', '吹热风', '出冷风',
-    '空调不制热', '不制热', '制热正常', '空调漏水', '空调滴水', '空调异响',
-    '空调无法启动', '空调开不了', '遥控器失灵', '风扇不转', '空调面板报错',
-    '椅子晃动', '椅子摇晃', '椅背松动', '椅腿断裂', '桌腿松动', '桌子晃动', '桌面开裂',
-    '床架松动', '柜门脱落', '门锁坏了', '门锁卡住', '门关不上', '门打不开', '柜门打不开',
-    '窗户关不上', '窗户打不开', '玻璃破裂', '投影仪无信号', '电梯停运', '电梯故障',
-)
-SIGNAL_PATTERN = re.compile('|'.join(re.escape(term) for term in sorted(SIGNALS, key=len, reverse=True)))
 REASONS = {'same_symptom': '故障现象相近', 'shared_outage': '多处报修可能涉及同一服务中断'}
 SYSTEM_PROMPT = '''你是校园报修的人工核对助手。输入是同楼栋、同故障分类且时间接近的在办工单故障词。
 判断每个候选是否值得人工核对。same_site 为真且设备、现象相符时选 same_symptom。
@@ -62,12 +43,6 @@ def building_key(site):
         return numbered[1]
     named = NAMED_BUILDING.match(normalized)
     return named[1] if named else normalized
-
-
-def fault_signals(ticket):
-    source = unicodedata.normalize('NFKC', ticket['title'] + '\n' + ticket['description']).casefold()
-    source = re.sub(r'[^\S\n]+', '', source)
-    return list(dict.fromkeys(match[0] for match in SIGNAL_PATTERN.finditer(source)))[:12]
 
 
 def utc_timestamp(value):

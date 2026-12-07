@@ -28,3 +28,7 @@
 ## 管理员疑似重复工单
 
 第二期 `admin-ai-duplicate-tickets` 的课程网关评测、管理员浏览器验收及展示容器状态见[管理员疑似重复工单验证](../verification/admin-ai-duplicate-tickets.md)。
+
+## 维修端处理时间线摘要
+
+第三期 `worker-ai-timeline-summary` 的课程网关评测、维修浏览器验收与 Docker 部署见[维修端处理时间线摘要验证](../verification/worker-ai-timeline-summary.md)。

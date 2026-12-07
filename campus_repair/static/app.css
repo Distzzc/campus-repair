@@ -21,3 +21,11 @@
 .duplicate-panel .duplicate-list{list-style:none;padding:0;margin:10px 0 0}
 .duplicate-list li{display:grid;gap:3px;border-top:1px solid #d9e6db;padding:10px 0;overflow-wrap:anywhere}
 .duplicate-list .text-link{display:block}
+
+.timeline-summary-panel{margin-bottom:24px}
+.timeline-summary-panel #timeline-summary-status{color:#3b6452}
+.timeline-summary-panel .evidence-quote{white-space:pre-wrap;overflow-wrap:anywhere;color:#29434b}
+.timeline-summary-panel .timeline-evidence{list-style:none;margin:6px 0;padding:0}
+.timeline-evidence li{padding:6px 0 10px;border-bottom:1px solid #d9e6db}
+.source-anchor{scroll-margin-top:85px}
+.source-anchor:target{outline:2px solid #90b5a0;outline-offset:4px}

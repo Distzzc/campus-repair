@@ -99,7 +99,7 @@ def test_AI03_config_rejects_invalid_values_without_echo(settings, field, value)
 
 
 def test_AI03_outbound_payload_is_minimized_and_outside_transaction(portal, monkeypatch, capsys):
-    sensitive = ['13900000000', '1234567890', '402', 'student@example.test', 'fictional-secret']
+    sensitive = ['13900000000', '1234567890', '3栋402室', 'student@example.test', 'fictional-secret']
 
     def chat(payload, key, timeout):
         assert not store.connection().in_transaction
@@ -107,6 +107,7 @@ def test_AI03_outbound_payload_is_minimized_and_outside_transaction(portal, monk
         assert timeout == 8 and payload['model'] == 'course-chat'
         content = payload['messages'][1]['content']
         assert set(json.loads(content)) == {'description'}
+        assert '402' not in content
         assert all(secret not in content for secret in sensitive)
         assert '插座从今早开始没电' in content
         return gateway_envelope(category='水电')
@@ -209,12 +210,13 @@ def test_AI03_AI04_invalid_model_output(portal, monkeypatch, reply):
 
 def test_AI04_transport_limits_caller_wait(monkeypatch):
     release = Event()
+    slot = Lock()
 
     def stall(*_args):
         release.wait(2)
         return {}
 
-    monkeypatch.setattr(course_gateway, 'GATEWAY_SLOT', Lock())
+    monkeypatch.setattr(course_gateway, 'GATEWAY_SLOT', slot)
     monkeypatch.setattr(course_gateway, 'exchange', stall)
     start = course_gateway.monotonic()
     try:
@@ -223,6 +225,9 @@ def test_AI04_transport_limits_caller_wait(monkeypatch):
         assert course_gateway.monotonic() - start < 1
     finally:
         release.set()
+        # Let the worker release its test lock before monkeypatch restores the real one.
+        assert slot.acquire(timeout=1)
+        slot.release()
 
 
 @pytest.mark.parametrize('disabled', [False, True])

@@ -4,7 +4,7 @@ import io
 
 from flask import Blueprint, current_app, g, jsonify, redirect, render_template, request, send_file
 from campus_repair.repositories import store
-from campus_repair.services import accounts, duplicate_check, repair_assist, workorders
+from campus_repair.services import accounts, duplicate_check, repair_assist, timeline_summary, workorders
 
 blueprint = Blueprint('portal', __name__)
 
@@ -121,6 +121,17 @@ def ticket_duplicate_check(ticket_id):
     request.max_content_length = 1024
     result = duplicate_check.check(g.user, ticket_id, body(), current_app.config,
                                    current_app.extensions['ai_suggestion_limit'])
+    response = success(result)
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@blueprint.post('/api/v1/tickets/<int:ticket_id>/timeline-summary')
+@authenticated
+def ticket_timeline_summary(ticket_id):
+    request.max_content_length = 1024
+    result = timeline_summary.summarize(g.user, ticket_id, body(), current_app.config,
+                                        current_app.extensions['ai_suggestion_limit'])
     response = success(result)
     response.headers['Cache-Control'] = 'no-store'
     return response

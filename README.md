@@ -109,6 +109,10 @@ dotenv -f .env run -- gunicorn -c gunicorn.conf.py --bind 127.0.0.1:8000 wsgi:ap
 
 建议只供人工核对。网关异常、未配置或故障线索不足时显示本地候选。有无 AI 建议都可照常分配和处理工单。功能使用上面的课程网关配置。[验证记录](docs/verification/admin-ai-duplicate-tickets.md)
 
+## 维修人员处理时间线摘要
+
+维修人员在获派工单详情点击「整理处理时间线」，可查看报修现象、本轮处理要点和当前进度。摘录可跳回原记录。学生退回工单时，摘要单独展示退回理由，本轮处理从退回后开始。网关不可用时显示本地近期记录，仍可通过原按钮处理工单。 [验证记录](docs/verification/worker-ai-timeline-summary.md)
+
 ## 演示数据重置
 
 seed默认幂等，不覆盖既有用户密码或真实数据。只有明确需要时执行：
