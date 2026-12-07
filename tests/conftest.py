@@ -13,7 +13,7 @@ def isolated_environment(monkeypatch):
     for name in ("APP_ENV", "DATABASE_PATH", "LOG_LEVEL", "DB_TIMEOUT_SECONDS",
                  "COOKIE_SECURE", "DEMO_MODE", "DEMO_PASSWORD", "ADMIN_INVITE_CODE",
                  "WORKER_INVITE_CODE", "AI_BASE_URL", "AI_API_KEY", "AI_MODEL",
-                 "AI_TIMEOUT_SECONDS"):
+                 "AI_TIMEOUT_SECONDS", "MCP_AUTH_TOKEN"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("FLASK_SKIP_DOTENV", "1")
 

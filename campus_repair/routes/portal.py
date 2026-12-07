@@ -207,6 +207,9 @@ def workspace(ticket_id=None):
     user = accounts.user_for(session)
     if not user:
         return redirect('/login')
+    if user['role'] == 'student' and request.path == '/':
+        from campus_repair.routes.logistics import student_home
+        return student_home(user)
     if ticket_id:
         workorders.authorized(user, ticket_id)
     return render_template('workspace.html', user=user, page=request.path, ticket_id=ticket_id,

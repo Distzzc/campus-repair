@@ -37,4 +37,20 @@ def create_cli_app():
         seed(app.config['DEMO_PASSWORD'], reset=reset)
         emit('demo_seeded')
 
+    @app.cli.command('seed-logistics')
+    @click.option('--index', 'build_index', is_flag=True)
+    def seed_logistics(build_index):
+        from campus_repair.course_gateway import GatewayError
+        from campus_repair.db import close_db
+        from campus_repair.services import logistics_seed
+        app.teardown_appcontext(close_db)
+        logistics_seed.seed(app.config['DEMO_MODE'])
+        if build_index:
+            try:
+                indexed = logistics_seed.index_initial_guides(app.config)
+            except GatewayError:
+                raise click.ClickException('课程向量索引暂不可用') from None
+            emit('logistics_indexed', count=indexed)
+        emit('logistics_seeded')
+
     return app

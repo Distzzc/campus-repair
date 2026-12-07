@@ -32,6 +32,7 @@ services:
       AI_API_KEY: ${AI_API_KEY-}
       AI_MODEL: ${AI_MODEL-course-chat}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS-8}
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN-}
     depends_on:
       init:
         condition: service_completed_successfully
@@ -39,6 +40,7 @@ services:
       - campus_repair_data:/data
     ports:
       - "127.0.0.1:${HOST_PORT-8000}:8000"
+    networks: [default, logistics_tools]
     stop_grace_period: 15s
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).read()"]
@@ -46,6 +48,27 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+  service-mcp:
+    build:
+      context: .
+      target: production
+    command: ["gunicorn", "-c", "gunicorn.conf.py", "--bind", "0.0.0.0:8090", "campus_repair.routes.mcp_server:create_mcp_app()"]
+    environment:
+      DATABASE_PATH: /data/campus-repair.sqlite3
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN-}
+      DEMO_MODE: ${DEMO_MODE-false}
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - campus_repair_data:/data:ro
+    networks: [logistics_tools]
+    stop_grace_period: 15s
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health', timeout=2).read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
   test:
     profiles: ["test"]
     build:
@@ -58,3 +81,7 @@ services:
 
 volumes:
   campus_repair_data:
+
+networks:
+  logistics_tools:
+    internal: true

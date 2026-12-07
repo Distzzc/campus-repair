@@ -1,4 +1,4 @@
-# 校园报修与 AI 工单辅助系统
+# 北京大学校园后勤服务台
 
 面向学生、后勤管理员和维修人员的校园后勤服务。当前已提供完整中文工作台与真实业务闭环，采用Python3.12、Flask、SQLite、Jinja2、原生HTML/CSS/JavaScript、pytest与Docker Compose。
 
@@ -8,8 +8,8 @@
 
 | 角色 | 可使用的功能 | 注册条件 |
 | --- | --- | --- |
-| 学生 | 提交报修、查看本人、补充信息/图片、允许阶段取消、确认/退回、评价 | 直接注册 |
-| 后勤管理员 | 全部工单、分类/优先级、分配维修人员、数据概览 | 管理员邀请码 |
+| 学生 | 后勤地图、公告、指南、AI 咨询，以及发起和查询本人报修 | 直接注册 |
+| 后勤管理员 | 公告与指南发布、MCP 工具连接和记录、工单调度、数据概览 | 管理员邀请码 |
 | 维修人员 | 获派任务、接单、处理记录、提交结果、数据概览 | 维修人员邀请码 |
 
 工作台、工单筛选/搜索/分页、详情时间线、附件、统计、个人信息和帮助页面均为实际功能。基础描述提示只依据关键词与缺失信息规则，**未调用AI**、不判断原因、不自动提交。学生发起报修可主动使用课程网关的 AI 整理。管理员可在在办工单详情检查疑似重复。
@@ -77,11 +77,12 @@ mkdir -p instance
 ```sh
 FLASK_SKIP_DOTENV=1 dotenv -f .env run -- python -m flask --app campus_repair.cli:create_cli_app init-db
 FLASK_SKIP_DOTENV=1 dotenv -f .env run -- python -m flask --app campus_repair.cli:create_cli_app migrate-db
+FLASK_SKIP_DOTENV=1 dotenv -f .env run -- python -m flask --app campus_repair.cli:create_cli_app seed-logistics
 FLASK_SKIP_DOTENV=1 dotenv -f .env run -- python -m flask --app campus_repair.cli:create_cli_app seed-demo
 dotenv -f .env run -- gunicorn -c gunicorn.conf.py --bind 127.0.0.1:8000 wsgi:app
 ```
 
-不需要示例数据时跳过seed-demo。init-db仅建空库；迁移显式创建001业务表、user_version记录，重复执行不清空；普通启动仍不隐式建库。Ctrl+C停止前台进程。
+不需要演示工单时跳过 seed-demo。init-db 建立空库，migrate-db 顺序应用版本化迁移，seed-logistics 补齐初始指南。Ctrl+C 停止前台进程。
 
 ## 配置表
 
@@ -93,10 +94,11 @@ dotenv -f .env run -- gunicorn -c gunicorn.conf.py --bind 127.0.0.1:8000 wsgi:ap
 | DB_TIMEOUT_SECONDS | 2 | 十进制整数1–10 |
 | HOST_PORT | 8000（Compose） | 十进制整数1024–65535，仅绑定127.0.0.1 |
 | COOKIE_SECURE | false | 精确true/false；本机HTTP为false；HTTPS正式部署必须true |
-| DEMO_MODE | false | 精确true/false；仅控制容器自动seed |
+| DEMO_MODE | false | 精确 true/false，启用演示账号、工单和带演示标记的后勤内容 |
 | DEMO_PASSWORD | 空，seed时必填 | >=12字符，真实值只写忽略的.env；首次创建演示账户使用 |
 | ADMIN_INVITE_CODE | 空 | 非空>=16字符；空则拒绝管理员注册 |
 | WORKER_INVITE_CODE | 空 | 非空>=16字符；空则拒绝维修人员注册 |
+| MCP_AUTH_TOKEN | 空 | 32–128 个 URL 安全字符，供主应用与内部 MCP 进程共享。空值禁用工具调用 |
 
 基础必填缺失/空值CONFIG_MISSING，非法CONFIG_INVALID，数据库不可达DATABASE_INIT_FAILED；可选日志/超时显式空值非法，邀请码/演示密码空值代表禁用或未配置。Compose固定传入APP_ENV=production、DATABASE_PATH=/data/campus-repair.sqlite3及上述白名单，不透传主机绝对路径。会话是不透明随机令牌，摘要存数据库，8小时过期，退出删除，Cookie HttpOnly/SameSite=Lax；没有硬编码Flask签名密钥。
 
@@ -116,6 +118,26 @@ dotenv -f .env run -- gunicorn -c gunicorn.conf.py --bind 127.0.0.1:8000 wsgi:ap
 | AI_TIMEOUT_SECONDS | 8 | 1–15 秒总等待上限 |
 
 评测使用版本化虚构样例，详见[学生 AI 验证记录](docs/verification/student-ai-repair-assistant.md)。
+
+## 后勤公告、地图和知识库
+
+学生登录后可在工作台选择「问后勤」「后勤公告」「燕园地图」和「办事指南」。地图可按服务类别或名称筛选，点位详情有公开出处。咨询结果可打开公告、地图和引用段落。选择「带入内容去报修」后，学生可核对和编辑再提交。演示模式可试问「演示楼 A3 现在有停水公告吗？」。
+
+管理员打开「后勤内容管理」可保存和发布公告，也可上传 UTF-8 的 TXT 或 Markdown（64 KiB 内）。发布指南前核对预览、来源及可发送范围；课程向量生成完整后才切换版本。撤下的内容即时退出学生浏览与检索。公告按燕园楼栋与北京时间有效期计算。初始公开指南提供关键词查询，可用下方命令补齐其课程向量索引。
+
+```sh
+docker compose --env-file .env exec -T app flask --app campus_repair.cli:create_cli_app seed-logistics --index
+```
+
+在忽略的 `.env` 设置随机 `MCP_AUTH_TOKEN`，重新启动 Compose，以管理员打开「MCP 工具」，选择「连接并发现」。两项工具为 `list_active_notices` 与 `find_campus_place`。连接和调用元数据可在同页核对。应用和协议进程通过专用内网连接，工具容器挂载只读数据库。课程对话和向量请求沿用固定 HTTPS 网关。模型、知识向量或工具不可用时，学生仍可直接查询已发布内容并使用报修。
+
+在独立的演示 Compose 实例运行真实问答评测。脚本提示输入该实例的演示密码，验证后恢复工具连接。
+
+```sh
+python scripts/evaluate_logistics.py --base http://127.0.0.1:8321
+```
+
+[后勤服务台验证记录](docs/verification/campus-logistics-service-desk.md)
 
 ## 管理员疑似重复工单检查
 

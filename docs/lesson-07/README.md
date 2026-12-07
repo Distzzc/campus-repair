@@ -40,3 +40,7 @@
 ## 北京大学校园报修界面
 
 `pku-campus-interface-redesign` 的官方视觉资源、桌面与移动端浏览器、三角色闭环及部署记录见[北京大学校园报修界面验证](../verification/pku-campus-interface-redesign.md)。
+
+## 北京大学校园后勤服务台
+
+`extend-campus-logistics-service-desk` 的燕园地图、公告、知识库、学生问答、真实课程向量和 MCP 工具验证见[后勤服务台验证](../verification/campus-logistics-service-desk.md)。

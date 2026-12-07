@@ -1,0 +1,89 @@
+.logistics-hero { margin-bottom: 1.4rem; }
+.logistics-hero .welcome-copy { max-width: 44rem; }
+.logistics-hero h2 { line-height: 1.2; }
+.logistics-label { font-size: .8rem; font-weight: 700; letter-spacing: .04em; color: #840c18; }
+.logistics-actions, .logistics-admin-nav, .logistics-prompts { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.logistics-shortcuts { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .85rem; margin-bottom: 1.25rem; }
+.logistics-shortcut { display: flex; gap: .7rem; align-items: flex-start; padding: 1rem; border-radius: 12px; border: 1px solid #e5dbd2; background: #fffdf9; color: #2e2422; text-decoration: none; }
+.logistics-shortcut:hover { border-color: #b56c72; color: #840c18; }
+.logistics-shortcut > .icon { flex: none; color: #94070a; }
+.logistics-shortcut small, .logistics-place small { display: block; margin-top: .22rem; color: #665d57; }
+.logistics-columns, .logistics-ask-layout, .logistics-map-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.2rem; align-items: start; }
+.logistics-ask-layout { grid-template-columns: minmax(0,2.6fr) minmax(11rem,1fr); }
+.logistics-map-layout { grid-template-columns: minmax(0,1.65fr) minmax(14rem,1fr); }
+.logistics-panel { padding: clamp(1rem,2.6vw,1.75rem); margin-bottom: 1rem; min-width: 0; }
+.logistics-panel > header { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; margin-bottom: 1rem; }
+.logistics-panel h2, .logistics-panel h3 { margin: 0; }
+.logistics-entry { padding: .85rem 0; border-top: 1px solid #ece4db; }
+.logistics-entry h3 { margin: .16rem 0; font-size: 1.02rem; }
+.logistics-entry p { margin: .15rem 0; font-size: .88rem; color: #655b54; }
+.logistics-entry a, .logistics-guide-link { text-decoration: none; color: #3e2927; }
+.logistics-entry a:hover, .logistics-guide-link:hover { color: #94070a; text-decoration: underline; }
+.logistics-guide-link { display: block; padding: .65rem 0; border-top: 1px solid #ece4db; }
+.logistics-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin-bottom: 1.2rem; }
+.logistics-filters label { flex: 1 1 9rem; }
+.logistics-map-figure { margin: 0; }
+.logistics-map-figure figcaption { font-size: .85rem; margin-top: .55rem; color: #655b54; }
+.logistics-map-canvas { position: relative; overflow: hidden; isolation: isolate; border: 1px solid #decbb2; border-radius: 14px; }
+.logistics-map-canvas img { display: block; width: 100%; height: auto; }
+.map-pin { position: absolute; z-index: 2; transform: translate(-50%,-50%); border: 2px solid #fff9ec; border-radius: 50%; background: #7e1721; color: #fff; box-shadow: 0 1px 5px #50221790; width: clamp(1.35rem,3.2vw,2.15rem); aspect-ratio: 1; padding: 0; font-weight: 700; cursor: pointer; }
+.map-pin[data-group="food"] { background: #76542b; }
+.map-pin[data-group="card"] { background: #315c50; }
+.map-pin[aria-pressed="true"] { z-index: 3; outline: 2px solid #44161a; outline-offset: 2px; }
+.map-landmark { position: absolute; color: #4b655d; font-size: clamp(.62rem,1.3vw,1.05rem); font-family: var(--font-serif,serif); pointer-events: none; }
+.map-north { right: 8%; top: 8%; }
+.map-lake { left: 48%; top: 27%; }
+.map-gate { left: 9%; top: 45%; }
+.map-offsite { right: 3.8%; bottom: 4%; }
+.logistics-place-list { max-height: 21rem; overflow-y: auto; }
+.logistics-place { display: block; width: 100%; padding: .58rem .65rem; text-align: left; border: 0; border-bottom: 1px solid #ece4db; background: transparent; cursor: pointer; color: #322625; }
+.logistics-place[aria-pressed="true"] { background: #f7e9e5; color: #840c18; }
+.logistics-place-detail { background: #f8f2ea; border-radius: 9px; padding: .8rem; margin-bottom: .85rem; }
+.logistics-place-detail p { margin: .3rem 0; }
+.logistics-reading { max-width: 54rem; }
+.logistics-meta { display: flex; flex-wrap: wrap; gap: 1.2rem; margin: 1rem 0; }
+.logistics-meta dt { color: #665d57; font-size: .85rem; }
+.logistics-meta dd { margin: .2rem 0 0; }
+.logistics-body, .logistics-result p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; }
+.logistics-passage { scroll-margin-top: 5.5rem; padding: 1rem 0; border-top: 1px solid #ece4db; }
+.logistics-passage:target { background: #fbf0e7; }
+.logistics-ask-links a { display:block; padding: .55rem 0; color: #840c18; border-bottom: 1px solid #ece4db; }
+.logistics-chat > header > button { flex: none; white-space: nowrap; }
+.logistics-prompts button { background: #f7efe7; border: 1px solid #e9d8cb; color: #672c30; padding: .48rem .66rem; border-radius: 9px; cursor: pointer; }
+.logistics-chat-log { display: grid; gap: .8rem; margin: 1rem 0; }
+.logistics-question-bubble { max-width: 88%; justify-self: end; color: #4d2524; background: #f5e8e2; margin: 0; padding: .6rem .8rem; border-radius: 12px; overflow-wrap: anywhere; }
+.logistics-answer { padding: .85rem; border: 1px solid #eadfd5; border-radius: 12px; background: #fffefa; }
+.logistics-answer p { margin: .4rem 0; }
+.logistics-result { padding: .65rem .2rem; border-top: 1px solid #ece4db; }
+.logistics-repair-link { display: block; margin-top: .5rem; }
+.logistics-chat-controls { display: flex; align-items: center; gap: .6rem; justify-content: space-between; }
+.logistics-chat-controls .button { flex: none; }
+.logistics-admin-nav { margin-bottom: 1.25rem; }
+.logistics-editor { background: #fbf7f1; border: 1px solid #ebdfd3; border-radius: 12px; padding: 1rem; margin-bottom: 1rem; }
+.logistics-editor-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .7rem; }
+.logistics-wide { grid-column: 1 / -1; }
+.logistics-editor .logistics-actions, .logistics-check { margin: .9rem 0; }
+.logistics-check { display: flex; align-items: flex-start; gap: .42rem; }
+.logistics-check input { width: auto; height: auto; flex: none; margin-top: .2rem; }
+.logistics-admin-entry, .logistics-call { display: flex; gap: .8rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.logistics-call small { color: #655b54; }
+#manage-notices, #manage-guides, #manage-tools { scroll-margin-top: 5rem; }
+@media (max-width: 1080px) {
+ .logistics-shortcuts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 680px) {
+ .logistics-columns, .logistics-map-layout, .logistics-ask-layout, .logistics-editor-grid { grid-template-columns: minmax(0,1fr); }
+ .logistics-map-layout { gap: .7rem; }
+ .logistics-shortcut { padding: .65rem; gap: .42rem; }
+ .logistics-panel > header { align-items: flex-start; }
+ .logistics-place-list { max-height: 16rem; }
+}
+.map-service-hall { left: 34%; top: 76%; }
+.map-card-center { left: 75%; top: 75%; }
+.map-card-topup { left: 30%; top: 74%; }
+.map-farm { left: 59%; top: 73%; }
+.map-student-one { left: 26%; top: 85%; }
+.map-student-five { left: 34%; top: 64%; }
+.map-jiayuan { left: 19%; top: 82%; }
+.map-yannan { left: 51%; top: 65%; }
+.map-general-affairs { left: 91%; top: 89%; }

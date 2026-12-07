@@ -189,6 +189,14 @@ function createPage() {
   <div class="form-actions"><a href="/tickets" class="button secondary">暂不提交</a><button class="button" type="submit">提交报修 ${icon('arrow')}</button></div>
  </form>`;
  const form = $('#ticket-form');
+ const consultation = new URLSearchParams(location.search).get('consult');
+ if (/^[a-f0-9]{32}$/.test(consultation || '')) {
+   api('/logistics/prefill/' + consultation).then(draft => {
+     if (form.elements.description.value || form.elements.title.value || form.elements.location.value) return;
+     for (const name of ['title','location','category','description']) form.elements[name].value = draft[name];
+     toast('已带入咨询内容，请核对后提交');
+   }).catch(() => toast('这次咨询已失效，可以手动填写报修'));
+ }
  let originalDescription;
  bindRepairAssist(form, source => { originalDescription ??= source; });
  form.addEventListener('submit', async event=>{
@@ -551,6 +559,7 @@ function helpPage() {
 
 async function loadPage() {
  const view=$('#workspace');if(!view)return;const page=view.dataset.page;
+ if (view.dataset.logistics) { bindLogistics(view.dataset.logistics); return; }
  $('#page-content').innerHTML='<div class="loading-state"><span class="spinner"></span>正在加载…</div>';
  try {if(page==='/')await dashboard();else if(page==='/tickets')await tickets();else if(page==='/tickets/new')createPage();else if(view.dataset.ticket)await detailPage(Number(view.dataset.ticket));else if(page==='/statistics')await statisticsPage();else if(page==='/profile')profilePage();else helpPage();}
  catch(error){$('#page-content').innerHTML=errorPanel(error);}

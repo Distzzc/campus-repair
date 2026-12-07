@@ -5,9 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#94070a">
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='pku-wordmark.png') }}">
-  <title>{% block title %}北京大学校园报修{% endblock %}</title>
+  <title>{% block title %}北京大学校园后勤服务台{% endblock %}</title>
   {% if pku_fonts_available %}<link rel="stylesheet" href="{{ url_for('static', filename='pku-fonts.css') }}">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='logistics.css') }}">
+  <script defer src="{{ url_for('static', filename='logistics.js') }}"></script>
   <script defer src="{{ url_for('static', filename='app.js') }}"></script>
 </head>
 <body>

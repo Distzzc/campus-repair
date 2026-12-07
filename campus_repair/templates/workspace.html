@@ -2,12 +2,12 @@
 {% block body %}
 {% set role_label = {'student':'学生', 'admin':'后勤管理员', 'worker':'维修人员'}[user.role] %}
 {% set list_active = page.startswith('/tickets') and page != '/tickets/new' %}
-<div id="workspace" data-view="workspace" data-page="{{ page }}" data-ticket="{{ ticket_id or '' }}" data-user='{{ user|tojson }}'>
+<div id="workspace" data-view="workspace" data-page="{{ page }}" data-ticket="{{ ticket_id or '' }}" data-user='{{ user|tojson }}' {% if logistics_section %}data-logistics="{{ logistics_section }}"{% endif %}>
   <aside class="sidebar" id="sidebar" aria-label="工作台导航">
     <div class="sidebar-brand">
-      <a class="brand" href="/" aria-label="北京大学校园报修工作台">
+      <a class="brand" href="/" aria-label="北京大学校园后勤服务台">
         <img class="pku-wordmark" src="{{ url_for('static', filename='pku-wordmark.png') }}" alt="北京大学" width="460" height="132">
-        <span>校园报修</span>
+        <span>校园后勤服务台</span>
       </a>
       <button id="close-menu" class="icon-button sidebar-close" type="button" aria-label="关闭菜单">×</button>
     </div>
@@ -23,6 +23,15 @@
       {% if user.role == 'student' %}
       <a href="/tickets/new" class="{{ 'active' if page == '/tickets/new' }}" {% if page == '/tickets/new' %}aria-current="page"{% endif %}>
         <svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>发起报修
+      </a>
+      {% for section, label, symbol in [('ask','问后勤','spark'),('notices','后勤公告','clock'),('map','燕园地图','pin'),('guides','办事指南','help')] %}
+      <a href="/logistics/{{ section }}" class="{{ 'active' if page.startswith('/logistics/' ~ section) }}" {% if page.startswith('/logistics/' ~ section) %}aria-current="{{ 'page' if page == '/logistics/' ~ section else 'location' }}"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-{{ symbol }}"/></svg>{{ label }}
+      </a>
+      {% endfor %}
+      {% elif user.role == 'admin' %}
+      <a href="/logistics/admin" class="{{ 'active' if logistics_section == 'admin' }}" {% if logistics_section == 'admin' %}aria-current="page"{% endif %}>
+        <svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>后勤内容管理
       </a>
       {% endif %}
       <a href="/statistics" class="{{ 'active' if page == '/statistics' }}" {% if page == '/statistics' %}aria-current="page"{% endif %}>
@@ -54,7 +63,7 @@
       <button id="menu-button" class="icon-button menu-button" type="button" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false">
         <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
       </button>
-      <div class="breadcrumbs"><a href="/">校园报修</a><span aria-hidden="true">/</span><strong id="breadcrumb">工作台</strong></div>
+      <div class="breadcrumbs"><a href="/">校园后勤</a><span aria-hidden="true">/</span><strong id="breadcrumb">{{ logistics_title or '工作台' }}</strong></div>
       <div class="topbar-right">
         <span id="today"></span>
         <a href="/profile" class="avatar small-avatar" aria-label="查看个人信息">{{ user.name[0] }}</a>
@@ -64,7 +73,7 @@
     <main class="content" id="main-content">
       <header class="page-title">
         <div>
-          <h1 id="page-heading">工作台</h1>
+          <h1 id="page-heading">{{ logistics_title or '工作台' }}</h1>
           <p class="muted" id="page-subtitle" hidden></p>
         </div>
         {% if user.role == 'student' and page == '/tickets' %}
@@ -72,10 +81,12 @@
         {% endif %}
       </header>
       <div id="page-content" aria-live="polite">
+        {% if logistics_section %}{% include 'logistics.html' %}{% else %}
         <div class="loading-state"><span class="spinner" aria-hidden="true"></span>正在加载工作台…</div>
+        {% endif %}
       </div>
     </main>
-    <footer class="main-footer">北京大学 · 校园报修</footer>
+    <footer class="main-footer">北京大学 · 校园后勤服务台</footer>
   </div>
 </div>
 {% endblock %}

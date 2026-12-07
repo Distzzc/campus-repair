@@ -36,8 +36,11 @@ def create_app(config=None):
     app.teardown_appcontext(close_db)
     app.register_blueprint(blueprint)
     from campus_repair.routes.portal import blueprint as portal_blueprint
+    from campus_repair.routes import logistics
     from campus_repair.services.accounts import BusinessError
     app.register_blueprint(portal_blueprint)
+    app.register_blueprint(logistics.blueprint)
+    app.register_blueprint(logistics.api)
     app.config['MAX_CONTENT_LENGTH'] = 6 * 1024 * 1024
 
     @app.errorhandler(BusinessError)

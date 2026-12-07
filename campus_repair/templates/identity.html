@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}{{ '注册' if registering else '登录' }} · 北京大学校园报修{% endblock %}
+{% block title %}{{ '注册' if registering else '登录' }} · 北京大学校园后勤服务台{% endblock %}
 {% block body %}
 <main class="identity-layout" data-view="identity" data-registering="{{ 'true' if registering else 'false' }}">
   <figure class="identity-photo" aria-label="北京大学燕园">
@@ -9,10 +9,10 @@
 
   <section class="identity-form" aria-labelledby="identity-heading">
     <header class="auth-brand">
-      <a href="/login" aria-label="北京大学校园报修">
+      <a href="/login" aria-label="北京大学校园后勤服务台">
         <img class="pku-wordmark" src="{{ url_for('static', filename='pku-wordmark.png') }}" alt="北京大学" width="460" height="132">
       </a>
-      <span>校园报修</span>
+      <span>校园后勤服务台</span>
     </header>
 
     <div class="auth-card">

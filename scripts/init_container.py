@@ -34,11 +34,13 @@ def main():
     from campus_repair.db import initialize_database, close_db
     from campus_repair.migration import migrate
     from campus_repair.services.demo import seed
+    from campus_repair.services import logistics_seed
     app = create_cli_app()
     initialize_database(app.config)
     migrate(app.config)
     app.teardown_appcontext(close_db)
     with app.app_context():
+        logistics_seed.seed(app.config['DEMO_MODE'])
         if app.config['DEMO_MODE']:
             seed(app.config['DEMO_PASSWORD'])
     emit('database_ready')

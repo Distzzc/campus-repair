@@ -1,0 +1,145 @@
+[
+  {
+    "id": "service-hall",
+    "name": "后勤服务大厅",
+    "group": "service",
+    "aliases": [
+      "后勤大厅",
+      "28楼",
+      "后勤服务"
+    ],
+    "location": "学生公寓28号楼地下一层",
+    "service": "学生后勤办事和咨询，厅内设有餐卡服务点。",
+    "source_url": "https://its.pku.edu.cn/cardservice.jsp",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 34,
+    "y": 76
+  },
+  {
+    "id": "card-center",
+    "name": "校园卡管理与结算中心",
+    "group": "card",
+    "aliases": [
+      "校园卡中心",
+      "校园卡服务中心",
+      "补办校园卡",
+      "校园卡补办",
+      "理科一号楼"
+    ],
+    "location": "理科一号楼一层1156室",
+    "service": "校园卡办事窗口。出行前可查看计算中心服务公告。",
+    "source_url": "https://netportal.pku.edu.cn/announce/tz20250508115541.jsp",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 75,
+    "y": 75
+  },
+  {
+    "id": "card-topup",
+    "name": "餐卡线下服务点",
+    "group": "card",
+    "aliases": [
+      "餐卡充值",
+      "燕园卡",
+      "充值点",
+      "校园卡充值"
+    ],
+    "location": "后勤服务大厅内，学生公寓28号楼地下一层",
+    "service": "餐卡线下业务与大厅内自助充值服务。",
+    "source_url": "https://cyzx.pku.edu.cn/fwzn/48957a7915394927ba2a163aa5119222.htm",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 30,
+    "y": 74
+  },
+  {
+    "id": "farm",
+    "name": "农园食堂",
+    "group": "food",
+    "aliases": [
+      "农园",
+      "农园餐厅"
+    ],
+    "location": "燕园校本部学生生活区",
+    "service": "楼层餐饮安排查看餐饮中心通知。",
+    "source_url": "https://cyzx.pku.edu.cn/fwzn/345f210ada4b46f18ca00c381f271650.htm",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 59,
+    "y": 73
+  },
+  {
+    "id": "student-one",
+    "name": "学一食堂",
+    "group": "food",
+    "aliases": [
+      "学一",
+      "第一食堂"
+    ],
+    "location": "燕园校本部西南侧学生生活区",
+    "service": "燕园学生食堂。",
+    "source_url": "https://cyzx.pku.edu.cn/fwzn/345f210ada4b46f18ca00c381f271650.htm",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 26,
+    "y": 85
+  },
+  {
+    "id": "student-five",
+    "name": "学五食堂",
+    "group": "food",
+    "aliases": [
+      "学五",
+      "第五食堂"
+    ],
+    "location": "燕园校本部学生生活区",
+    "service": "燕园学生食堂。",
+    "source_url": "https://cyzx.pku.edu.cn/fwzn/345f210ada4b46f18ca00c381f271650.htm",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 34,
+    "y": 64
+  },
+  {
+    "id": "jiayuan",
+    "name": "家园食堂",
+    "group": "food",
+    "aliases": [
+      "家园",
+      "家园餐厅"
+    ],
+    "location": "燕园校区西南角，毗邻学生宿舍区",
+    "service": "楼层安排和开餐时间以餐饮中心为准。",
+    "source_url": "https://cyzx.pku.edu.cn/cydt/e1ba54ce21674cee9ea73bf3dafc7072.htm",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 19,
+    "y": 82
+  },
+  {
+    "id": "yannan",
+    "name": "燕南美食",
+    "group": "food",
+    "aliases": [
+      "燕南",
+      "燕南食堂",
+      "学四食堂"
+    ],
+    "location": "燕园校本部燕南园一带",
+    "service": "餐饮中心所属食堂，也称燕南食堂。",
+    "source_url": "https://cyzx.pku.edu.cn/bmgk/zzjg/3298e320abf94961891f20e32758074d.htm",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 51,
+    "y": 65
+  },
+  {
+    "id": "general-affairs",
+    "name": "北京大学总务部",
+    "group": "service",
+    "aliases": [
+      "总务部",
+      "后勤总部",
+      "总务部办公地址"
+    ],
+    "location": "北大科技大厦9层",
+    "service": "总务部办公地址，位于燕园服务示意图主图外。按具体事项选择对应服务点。",
+    "source_url": "https://zwb.pku.edu.cn/",
+    "map_source": "https://www.pku.edu.cn/visit.html",
+    "x": 91,
+    "y": 89
+  }
+]

@@ -1,0 +1,62 @@
+<nav class="logistics-admin-nav" aria-label="内容管理分区"><a class="button secondary" href="#manage-notices">公告</a><a class="button secondary" href="#manage-guides">指南与知识库</a><a class="button secondary" href="#manage-tools">MCP 工具</a></nav>
+<section id="manage-notices" class="panel logistics-panel">
+  <header><h2>管理公告</h2></header>
+  <form id="notice-editor" class="logistics-editor" data-kind="notices">
+    <input name="identifier" type="hidden"><input name="version" type="hidden">
+    <div class="logistics-editor-grid">
+      <label>标题<input name="title" required minlength="2" maxlength="100"></label>
+      <label>公告类型<select name="category">{{ choices(notice_groups) }}</select></label>
+      <label>影响楼栋<select name="building">{{ choices(buildings) }}</select></label>
+      <label>来源<input name="source" required minlength="2" maxlength="120"></label>
+      <label>开始（北京时间）<input name="starts" required type="datetime-local"></label>
+      <label>结束（北京时间）<input name="ends" required type="datetime-local"></label>
+      <label class="logistics-wide">出处链接（选填）<input name="source_url" type="url" maxlength="600"></label>
+      <label class="logistics-wide">公告正文<textarea name="body" minlength="5" maxlength="4000" rows="3" required></textarea></label>
+    </div>
+    {% if demo %}<label class="logistics-check"><input name="demo" type="checkbox"> 标记为演示公告</label>{% endif %}
+    <div class="logistics-actions"><button class="button" type="submit">保存草稿</button><button class="button small secondary" type="reset">新建公告</button></div>
+    <p class="field-hint">修改已发布公告会将它转回草稿，确认后可重新发布。</p>
+    <p class="error-text" role="alert" data-editor-status></p>
+  </form>
+  {% for item in notices %}
+  <article class="logistics-entry logistics-admin-entry">
+    <div><span class="logistics-label">{{ '已发布' if item.published else '草稿 / 已撤下' }}{% if item.demo %} · 演示{% endif %}</span><h3>{{ item.title }}</h3><p>{{ item.building_name }} · {{ item.starts_local|replace('T',' ') }} 至 {{ item.ends_local|replace('T',' ') }}</p></div>
+    <div class="logistics-actions"><button class="button small secondary" type="button" data-edit="notice-editor" data-values='{{ item|tojson }}'>编辑</button>
+    <button class="button small secondary" type="button" data-publication="{{ 'withdraw' if item.published else 'publish' }}" data-kind="notices" data-id="{{ item.id }}" data-version="{{ item.version }}">{{ '撤下' if item.published else '发布' }}</button></div>
+  </article>
+  {% else %}<p class="muted">暂无公告。</p>{% endfor %}
+</section>
+<section id="manage-guides" class="panel logistics-panel">
+  <header><h2>指南与知识库</h2></header>
+  <form id="guide-editor" class="logistics-editor" data-kind="guides">
+    <input name="identifier" type="hidden"><input name="version" type="hidden">
+    <div class="logistics-editor-grid">
+      <label>标题<input name="title" required minlength="2" maxlength="100"></label>
+      <label>分类<select name="category">{{ choices(guide_groups) }}</select></label>
+      <label>来源<input name="source" required minlength="2" maxlength="120"></label>
+      <label>出处链接（选填）<input name="source_url" type="url" maxlength="600"></label>
+      <label class="logistics-wide">上传文档（UTF-8，最多 64 KiB）<input id="guide-file" type="file" accept=".md,.txt,text/plain,text/markdown"></label>
+      <label class="logistics-wide">正文预览与编辑<textarea name="body" minLength="8" maxLength="65536" rows="6" required></textarea></label>
+    </div>
+    {% if demo %}<label class="logistics-check"><input name="demo" type="checkbox"> 标记为演示指南</label>{% endif %}
+    <div class="logistics-actions"><button class="button" type="submit">保存草稿</button><button class="button small secondary" type="reset">新建指南</button></div>
+    <p class="error-text" role="alert" data-editor-status></p>
+  </form>
+  <label class="logistics-check"><input type="checkbox" id="guide-approval"> 我已预览待发布指南，确认它可供学生查询，且内容可发送至课程向量接口。</label>
+  {% for item in guides %}
+  <article class="logistics-entry logistics-admin-entry">
+    <div><span class="logistics-label">{% if item.published_version %}已发布 v{{ item.published_version }}{% if item.version != item.published_version %} · 有待发布草稿{% endif %}{% else %}草稿 / 已撤下{% endif %}{% if item.demo %} · 演示{% endif %}</span><h3>{{ item.title }}</h3><p>{{ item.source }}</p></div>
+    <div class="logistics-actions"><button class="button small secondary" type="button" data-edit="guide-editor" data-values='{{ item|tojson }}'>预览／编辑</button>
+    {% if not item.published_version or item.version != item.published_version %}<button class="button small secondary" type="button" data-publication="publish" data-kind="guides" data-id="{{ item.id }}" data-version="{{ item.version }}">发布并索引</button>{% endif %}
+    {% if item.published_version %}<button class="button small secondary" type="button" data-publication="withdraw" data-kind="guides" data-id="{{ item.id }}" data-version="{{ item.version }}">撤下</button>{% endif %}</div>
+  </article>
+  {% else %}<p class="muted">暂无指南。</p>{% endfor %}
+</section>
+<section id="manage-tools" class="panel logistics-panel">
+  <header><div><h2>MCP 工具</h2><p class="muted">{{ '已配置令牌' if mcp.configured else '待配置令牌' }} · {{ '已连接' if mcp.tools else '未连接' }}</p></div></header>
+  <div class="logistics-actions"><button type="button" class="button small secondary" data-tool-action="connect">连接并发现</button><button type="button" class="button small secondary" data-tool-action="disconnect">断开</button></div>
+  {% for tool in mcp.tools %}<p><code>{{ tool.name }}</code> · {{ tool.description }}</p>{% endfor %}
+  <h3>最近调用</h3>
+  {% for call in mcp.calls %}<div class="logistics-entry logistics-call"><code>{{ call.tool }}</code><span>{{ {'success':'成功','denied':'被拒','error':'出错'}[call.outcome] }}</span><small>用户 {{ call.user_id }} · 会话 {{ call.conversation[:8] }} · 第 {{ call.turn }} 轮 · <time data-epoch="{{ call.occurred }}"></time></small></div>{% else %}<p class="muted">暂无调用记录。</p>{% endfor %}
+</section>
+<p id="logistics-admin-error" class="error-text" role="alert"></p>

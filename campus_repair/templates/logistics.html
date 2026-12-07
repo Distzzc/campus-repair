@@ -1,0 +1,126 @@
+{% macro notice_card(notice) %}
+<article class="logistics-entry">
+  <span class="logistics-label">{{ notice.category_name }}{% if notice.demo %} · 演示{% endif %}</span>
+  <h3><a href="/logistics/notices/{{ notice.id }}">{{ notice.title }}</a></h3>
+  <p>{{ notice.building_name }} · {{ notice.starts_local|replace('T', ' ') }} 至 {{ notice.ends_local|replace('T', ' ') }}</p>
+</article>
+{% endmacro %}
+{% macro choices(items, selected='') %}
+{% for key, label in items.items() %}<option value="{{ key }}" {% if key == selected %}selected{% endif %}>{{ label }}</option>{% endfor %}
+{% endmacro %}
+{% macro source_link(label, url) %}
+{% if url %}<a class="text-link" href="{{ url }}" rel="noopener noreferrer">{{ label }}</a>{% else %}{{ label }}{% endif %}
+{% endmacro %}
+
+{% if logistics_section == 'home' %}
+<section class="welcome-banner logistics-hero">
+  <div class="welcome-copy">
+    <p class="logistics-label">燕园校区</p>
+    <h2>有事，来后勤服务台</h2>
+    <p>查宿舍停水停电通知，找校园卡窗口和食堂，遇到设施故障也可以直接报修。</p>
+    <div class="logistics-actions"><a class="button" href="/logistics/ask">问后勤</a><a class="button secondary" href="/tickets/new">发起报修</a></div>
+  </div>
+  <figure class="welcome-photo"><img src="{{ url_for('static', filename='pku-weiming-autumn.webp') }}" alt="未名湖与燕园秋景" width="1560" height="1170" fetchpriority="high"><figcaption>燕园 · 未名湖</figcaption></figure>
+</section>
+<nav class="logistics-shortcuts" aria-label="常用后勤服务">
+  {% for href, label, summary, symbol in [('/logistics/notices','后勤公告','查询停水、停电、停网和施工','clock'),('/logistics/map','燕园后勤地图','查找办事窗口和食堂','pin'),('/logistics/guides','办事指南','了解办理流程与注意事项','help'),('/tickets','我的报修','查看维修进度','ticket')] %}
+  <a href="{{ href }}" class="logistics-shortcut"><svg class="icon" aria-hidden="true"><use href="#i-{{ symbol }}"/></svg><span><strong>{{ label }}</strong><small>{{ summary }}</small></span></a>
+  {% endfor %}
+</nav>
+<div class="logistics-columns">
+  <section class="panel logistics-panel"><header><h2>当前公告</h2><a class="text-link" href="/logistics/notices">全部公告</a></header>
+  {% for notice in notices %}{{ notice_card(notice) }}{% else %}<p class="muted">当前没有生效中的公告。</p>{% endfor %}</section>
+  <section class="panel logistics-panel"><header><h2>常用指南</h2><a class="text-link" href="/logistics/guides">全部指南</a></header>
+  {% for guide in guides %}<a class="logistics-guide-link" href="/logistics/guides/{{ guide.id }}">{{ guide.title }}{% if guide.demo %} <small>演示</small>{% endif %}</a>{% else %}<p class="muted">暂无已发布指南。</p>{% endfor %}</section>
+</div>
+{% elif logistics_section == 'map' %}
+<section class="logistics-map-layout">
+  <figure class="logistics-map-figure">
+    <div class="logistics-map-canvas">
+      <img src="{{ url_for('static', filename='logistics-yanyuan.webp') }}" alt="燕园手绘服务示意图，北向朝上" width="1120" height="760">
+      <span class="map-landmark map-north" aria-hidden="true">↑ 北</span>
+      <span class="map-landmark map-lake" aria-hidden="true">未名湖</span>
+      <span class="map-landmark map-gate" aria-hidden="true">西门</span>
+      <span class="map-landmark map-offsite" aria-hidden="true">校外邻近</span>
+      {% for place in places %}
+      <button type="button" class="map-pin map-{{ place.id }}" data-place="{{ place.id }}" data-group="{{ place.group }}" aria-label="{{ place.name }}" aria-pressed="false" title="{{ place.name }}">{{ loop.index }}</button>
+      {% endfor %}
+    </div>
+    <figcaption>燕园校区服务示意图 · 地点可点击，具体位置以详情地址为准。</figcaption>
+  </figure>
+  <section class="panel logistics-panel logistics-map-side" aria-labelledby="places-heading">
+    <header><h2 id="places-heading">后勤服务点</h2></header>
+    <div class="logistics-filters">
+      <label>名称或别名<input id="place-search" placeholder="例如 校园卡" type="search"></label>
+      <label>分类<select id="place-group"><option value="">全部地点</option>{{ choices(place_groups) }}</select></label>
+    </div>
+    {% for place in places %}
+    <article class="logistics-place-detail" data-place-detail="{{ place.id }}" id="{{ place.id }}" hidden>
+      <h3>{{ place.name }}</h3><p>{{ place.location }}</p><p>{{ place.service }}</p>
+      {{ source_link('查看校方资料', place.source_url) }}
+    </article>
+    {% endfor %}
+    <div class="logistics-place-list">
+    {% for place in places %}
+    <button type="button" class="logistics-place" data-place="{{ place.id }}" data-group="{{ place.group }}" data-search="{{ ([place.name, place.location, place_groups[place.group]] + place.aliases)|join(' ') }}" aria-pressed="false"><span>{{ loop.index }}. {{ place.name }}</span><small>{{ place.location }}</small></button>
+    {% endfor %}
+    <p id="place-empty" hidden>没有符合条件的地点。</p>
+    </div>
+  </section>
+</section>
+{% elif logistics_section == 'notices' %}
+<section class="panel logistics-panel">
+  <form method="get" class="logistics-filters">
+    <label>楼栋<select name="building"><option value="">全部范围</option>{{ choices(buildings, building) }}</select></label>
+    <label>公告类型<select name="category"><option value="">全部类型</option>{{ choices(notice_groups, category) }}</select></label>
+    <button class="button secondary" type="submit">筛选</button>
+  </form>
+  {% for notice in notices %}{{ notice_card(notice) }}{% else %}<p class="muted">当前没有符合条件的有效公告。</p>{% endfor %}
+</section>
+{% elif logistics_section == 'notice' %}
+<article class="panel logistics-panel logistics-reading">
+  <p class="logistics-label">{{ notice.category_name }}{% if notice.demo %} · 演示公告{% endif %}</p>
+  <h2>{{ notice.title }}</h2>
+  <dl class="logistics-meta"><div><dt>影响范围</dt><dd>燕园 · {{ notice.building_name }}</dd></div><div><dt>公告时段（北京时间）</dt><dd>{{ notice.starts_local|replace('T', ' ') }} 至 {{ notice.ends_local|replace('T', ' ') }}</dd></div></dl>
+  <p class="logistics-body">{{ notice.body }}</p>
+  <p>来源 · {{ source_link(notice.source, notice.source_url) }}</p>
+  <a class="text-link" href="/logistics/notices">返回公告</a>
+</article>
+{% elif logistics_section == 'guides' %}
+<section class="panel logistics-panel">
+  {% for guide in guides %}
+  <article class="logistics-entry"><span class="logistics-label">{{ guide_groups[guide.category] }}{% if guide.demo %} · 演示{% endif %}</span><h3><a href="/logistics/guides/{{ guide.id }}">{{ guide.title }}</a></h3><p>{{ guide.source }}</p></article>
+  {% else %}<p class="muted">暂无已发布指南。</p>{% endfor %}
+</section>
+{% elif logistics_section == 'guide' %}
+<article class="panel logistics-panel logistics-reading">
+  <h2>{{ guide.title }}</h2>
+  <p class="muted">{% if guide.demo %}演示指南 · {% endif %}来源 · {{ source_link(guide.source, guide.source_url) }}</p>
+  {% for section, excerpt in passages %}<section id="section-{{ loop.index }}" class="logistics-passage"><h3>{{ section }}</h3><p class="logistics-body">{{ excerpt }}</p></section>{% endfor %}
+  <a class="text-link" href="/logistics/guides">返回指南</a>
+</article>
+{% elif logistics_section == 'ask' %}
+<div class="logistics-ask-layout">
+  <section class="panel logistics-panel logistics-chat" aria-label="后勤咨询对话">
+    <header><div><h2>你想查什么？</h2><p class="muted">查询燕园的办事指南、后勤公告和服务地点。</p></div><button class="button small secondary" type="button" id="ask-reset">新咨询</button></header>
+    <div class="logistics-prompts">
+      <button type="button" data-prompt="校园卡管理与结算中心在哪？">校园卡中心在哪？</button>
+      <button type="button" data-prompt="校园网无法连接怎么排查？">校园网连不上怎么办？</button>
+      <button type="button" data-prompt="{% if demo %}演示楼 A3 今晚有停水公告吗？{% else %}28号楼现在有停水公告吗？{% endif %}">{% if demo %}查演示楼 A3 停水公告{% else %}查楼栋停水公告{% endif %}</button>
+    </div>
+    <div id="logistics-chat-log" class="logistics-chat-log" role="log" aria-label="问答记录"></div>
+    <form id="logistics-ask-form">
+      <label for="logistics-question">输入后勤问题</label>
+      <textarea id="logistics-question" name="question" minlength="2" maxlength="600" rows="3" required placeholder="例如：宿舍楼今晚停水吗？"></textarea>
+      <div class="logistics-chat-controls"><p class="field-hint">问题会发送至课程网关。请勿填写姓名、学号、宿舍门牌或联系方式。</p><button class="button" type="submit">发送</button></div>
+      <p id="logistics-ask-error" class="error-text" role="alert"></p>
+    </form>
+  </section>
+  <aside class="panel logistics-panel logistics-ask-links">
+    <h2>直接查询</h2>
+    <a href="/logistics/notices">后勤公告</a><a href="/logistics/map">燕园后勤地图</a><a href="/logistics/guides">办事指南</a><a href="/tickets/new">发起报修</a>
+  </aside>
+</div>
+{% elif logistics_section == 'admin' %}
+{% include 'logistics_admin.html' %}
+{% endif %}
